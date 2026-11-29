@@ -273,37 +273,34 @@
   </div>
 
   <!-- ==================== APLIKASI UTAMA ==================== -->
-  <div id="app-shell" class="hidden min-h-[100dvh] w-full flex flex-col lg:flex-row bg-slate-100/80 overflow-x-clip">
-    <!-- Mobile Floating Sticky Header -->
-    <header class="lg:hidden sticky top-2 z-30 mx-2.5 mt-2.5 rounded-2xl bg-white/90 backdrop-blur-lg border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between shadow-[0_8px_24px_-6px_rgba(15,23,42,0.12)] shrink-0 transition-all duration-200">
+  <div id="app-shell" class="hidden h-[100dvh] max-h-[100dvh] w-full flex flex-col lg:flex-row bg-slate-100/80 overflow-hidden">
+    <!-- Mobile Header (Tetap Diam di Atas) -->
+    <header class="lg:hidden w-full bg-white/95 backdrop-blur-md border-b border-slate-200 px-3.5 py-2.5 flex items-center justify-between z-30 shadow-xs shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
           <i data-lucide="landmark" class="w-4 h-4"></i>
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span class="font-display font-extrabold text-slate-900 text-sm leading-tight truncate">SIDUSUN</span>
-            <span id="mobile-role-badge" class="px-1.5 py-0.5 rounded-md bg-brand-50 text-brand-700 text-[9px] font-bold truncate">Super Admin</span>
-          </div>
-          <span id="mobile-greeting-text" class="text-[11px] font-semibold text-slate-600 block leading-tight mt-0.5 truncate">Hallo, Pengguna</span>
+          <span class="font-display font-extrabold text-slate-900 text-sm block leading-tight truncate">SIDUSUN Dusun 2</span>
+          <span id="mobile-greeting-text" class="text-[11px] font-bold text-slate-700 block leading-tight mt-0.5 truncate">Hallo, Pengguna</span>
+          <span id="mobile-role-badge" class="text-[10px] font-semibold text-brand-600 block truncate">Super Admin</span>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" onclick="navigateTo('permohonan')" class="relative p-2 rounded-xl bg-slate-100/90 hover:bg-slate-200 text-slate-700 transition" aria-label="Notifikasi Surat">
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="navigateTo('permohonan')" class="relative p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" aria-label="Notifikasi Surat">
           <i data-lucide="bell" class="w-4 h-4"></i>
           <span id="mobile-notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full"></span>
         </button>
-        <button type="button" onclick="toggleMobileSidebar()" class="px-2.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition" aria-label="Buka Menu">
+        <button type="button" onclick="toggleMobileSidebar()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" aria-label="Buka Menu">
           <i data-lucide="menu" class="w-4 h-4"></i>
-          <span>Menu</span>
         </button>
       </div>
     </header>
 
     <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
 
-    <!-- SIDEBAR -->
-    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-[100dvh] lg:h-screen w-64 max-w-[82vw] bg-white/95 backdrop-blur-md border-r border-slate-200/80 shadow-[4px_0_24px_-12px_rgba(15,23,42,0.08)] flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0 overflow-y-auto">
+    <!-- SIDEBAR (Tetap Diam di Kiri) -->
+    <aside id="sidebar" class="fixed lg:static top-0 left-0 z-40 h-[100dvh] lg:h-full w-64 max-w-[82vw] bg-white/95 backdrop-blur-md border-r border-slate-200/80 shadow-[4px_0_24px_-12px_rgba(15,23,42,0.08)] flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0 overflow-hidden">
       <div class="flex-1 flex flex-col min-h-0">
         <div class="px-3.5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white shrink-0">
           <div class="flex items-center gap-2.5 overflow-hidden">
@@ -348,40 +345,37 @@
       </div>
     </aside>
 
-    <!-- KONTEN UTAMA -->
-    <main id="main-workspace" class="flex-1 w-full flex flex-col min-w-0 transition-colors duration-300 bg-gradient-to-br from-indigo-50/70 via-slate-50 to-blue-50/50">
-      <header id="workspace-header" class="hidden lg:flex sticky top-3 z-20 mx-5 mt-3 rounded-2xl bg-white/88 backdrop-blur-lg border border-slate-200/80 px-4 py-2.5 items-center justify-between gap-3 transition-all duration-200 shadow-[0_8px_28px_-8px_rgba(15,23,42,0.1)]">
-        <div class="flex items-center gap-2.5 shrink-0">
-          <span id="page-space-dot" class="w-2 h-7 rounded-full bg-indigo-600 shrink-0 transition-all duration-300"></span>
+    <!-- KONTEN UTAMA (Header Atas Diam, Hanya Area Konten yang Scroll) -->
+    <main id="main-workspace" class="flex-1 h-full min-h-0 w-full flex flex-col min-w-0 overflow-hidden transition-colors duration-300 bg-gradient-to-br from-indigo-50/70 via-slate-50 to-blue-50/50">
+      <header id="workspace-header" class="hidden lg:flex bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-5 py-3.5 items-center justify-between z-20 shrink-0 transition-colors duration-200 shadow-[0_1px_12px_-4px_rgba(15,23,42,0.05)]">
+        <div class="flex items-center gap-3">
+          <span id="page-space-dot" class="w-2.5 h-6 rounded-full bg-indigo-600 shrink-0 transition-all duration-300"></span>
           <div>
-            <div class="flex items-center gap-1.5">
-              <span id="header-greeting-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 text-[10px] font-bold">
+            <div class="flex items-center gap-2">
+              <span id="header-greeting-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 text-[11px] font-bold">
                 Hallo, <span id="header-user-greeting-name">Pengguna</span> 👋
               </span>
-              <span id="header-wilayah-sub" class="text-[10px] text-slate-400 font-medium">Dusun 2 • Desa Makam</span>
             </div>
             <h2 id="page-title" class="text-sm font-extrabold text-slate-900 leading-tight tracking-tight mt-0.5">Dashboard Utama</h2>
-            <p id="page-subtitle" class="hidden">Ringkasan data kependudukan dan layanan administrasi dusun</p>
+            <p id="page-subtitle" class="text-[11px] text-slate-500">Ringkasan data kependudukan dan layanan administrasi dusun</p>
           </div>
         </div>
 
-        <!-- Bar Pintasan Menu Cepat Melayang (Mempermudah Pindah Menu Saat Scroll) -->
-        <div id="header-quick-nav" class="flex items-center gap-1 overflow-x-auto py-0.5 px-1.5 rounded-xl bg-slate-100/80 border border-slate-200/60 max-w-xl"></div>
-
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" onclick="navigateTo('permohonan')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 text-[11px] font-semibold">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="navigateTo('permohonan')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 text-[11px] font-semibold">
             <i data-lucide="bell" class="w-3.5 h-3.5 text-brand-600"></i>
-            <span id="header-notif-text">Surat</span>
+            <span id="header-notif-text">Surat Masuk</span>
             <span id="header-notif-badge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-bold">0</span>
           </button>
           <div class="h-4 w-px bg-slate-200"></div>
           <div class="text-right">
             <p id="current-date-display" class="text-[11px] font-semibold text-slate-700"></p>
+            <p id="header-wilayah-sub" class="text-[10px] text-slate-400">Dusun 2 • Desa Makam, Kec. Rembang</p>
           </div>
         </div>
       </header>
 
-      <div id="main-content" class="p-3 sm:p-5 lg:px-5 lg:pt-4 lg:pb-6 max-w-7xl w-full mx-auto space-y-4"></div>
+      <div id="main-content" class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5 lg:p-6 max-w-7xl w-full mx-auto space-y-4"></div>
     </main>
   </div>
 
@@ -1436,71 +1430,1101 @@
       `;
 
       nav.innerHTML = menuButtonsHtml + logoutMenuBtnHtml;
-      renderHeaderQuickNav(items, pendingCount);
       if (window.lucide) lucide.createIcons();
     }
 
-    function renderHeaderQuickNav(items, pendingCount) {
-      const quickNav = document.getElementById('header-quick-nav');
-      if (!quickNav || !Array.isArray(items)) return;
+    function navigateTo(pageId) {
+      currentPage = pageId;
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+        sidebar.classList.add('-translate-x-full');
+        if (backdrop) backdrop.classList.add('hidden');
+      }
+      renderSidebarNav();
+      renderCurrentPage();
+    }
 
-      const shortLabels = {
-        dashboard: 'Dashboard',
-        penduduk: 'Penduduk',
-        profil: 'Profil Saya',
-        permohonan: 'Surat',
-        bantuan: 'Bantuan',
-        giat: 'Giat',
-        templates: 'Format',
-        pengaturan: 'KOP & User',
-        appscript: 'Database'
-      };
+    function getScopedResidents() {
+      if (!currentUser) return [];
+      if (currentUser.role === 'superadmin') return residents;
+      if (currentUser.role === 'admin_rt') {
+        return residents.filter(r => String(r.rt).padStart(2, '0') === String(currentUser.rt).padStart(2, '0'));
+      }
+      return residents.filter(r => String(r.nik) === String(currentUser.nik));
+    }
 
-      quickNav.innerHTML = items.map(item => {
-        const isActive = currentPage === item.id;
-        const label = shortLabels[item.id] || item.label;
-        const badge = item.id === 'permohonan' && pendingCount > 0
-          ? `<span class="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold ${isActive ? 'bg-white text-brand-700' : 'bg-rose-500 text-white'}">${pendingCount}</span>`
-          : '';
-        return `
-          <button type="button" onclick="navigateTo('${item.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${isActive ? 'bg-white text-brand-700 shadow-2xs border border-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'}">
-            <i data-lucide="${item.icon}" class="w-3 h-3 shrink-0"></i>
-            <span>${escapeHTML(label)}</span>
-            ${badge}
-          </button>
+    function getScopedRequests() {
+      if (!currentUser) return [];
+      if (currentUser.role === 'superadmin') return letterRequests;
+      if (currentUser.role === 'admin_rt') {
+        return letterRequests.filter(r => String(r.rt).padStart(2, '0') === String(currentUser.rt).padStart(2, '0'));
+      }
+      return letterRequests.filter(r => String(r.nik) === String(currentUser.nik));
+    }
+
+    function updateNotificationBadges() {
+      const scopedReqs = getScopedRequests();
+      const pendingList = scopedReqs.filter(r => r.status === 'Menunggu Verifikasi');
+      const readyList = scopedReqs.filter(r => r.status === 'Disetujui');
+
+      const headerBadge = document.getElementById('header-notif-badge');
+      const mobileDot = document.getElementById('mobile-notif-dot');
+
+      if (currentUser && currentUser.role !== 'warga') {
+        if (lastKnownPendingCount !== null && pendingList.length > lastKnownPendingCount) {
+          playTingTongSound();
+          const newest = pendingList[0];
+          showToast(`Permohonan surat baru dari ${newest?.namaPemohon || 'Warga'}!`, 'info');
+          sendSystemNotification('SIDUSUN • Permohonan Surat Baru', `${newest?.namaPemohon || 'Warga'} mengajukan ${newest?.templateNama || 'Surat'}`);
+        }
+        lastKnownPendingCount = pendingList.length;
+
+        if (headerBadge) {
+          if (pendingList.length > 0) {
+            headerBadge.textContent = pendingList.length;
+            headerBadge.classList.remove('hidden');
+          } else {
+            headerBadge.classList.add('hidden');
+          }
+        }
+        if (mobileDot) {
+          mobileDot.classList.toggle('hidden', pendingList.length === 0);
+        }
+      } else if (currentUser && currentUser.role === 'warga') {
+        const currentReadyIds = readyList.map(r => r.id).join(',');
+        if (lastKnownReadyLetterIds !== null && currentReadyIds !== lastKnownReadyLetterIds && readyList.length > 0) {
+          playTingTongSound();
+          showToast('Surat permohonan Anda telah selesai dan siap diambil!', 'success');
+          sendSystemNotification('SIDUSUN • Surat Selesai', 'Pengajuan surat Anda telah disetujui dan siap diambil.');
+        }
+        lastKnownReadyLetterIds = currentReadyIds;
+      }
+      renderSidebarNav();
+    }
+
+    function renderCurrentPage() {
+      const workspace = document.getElementById('main-workspace');
+      const dot = document.getElementById('page-space-dot');
+      const theme = SPACE_THEMES[currentPage] || SPACE_THEMES.dashboard;
+      if (workspace) {
+        workspace.className = `flex-1 h-full min-h-0 w-full flex flex-col min-w-0 overflow-hidden transition-colors duration-300 ${theme.bg}`;
+      }
+      if (dot) {
+        dot.className = `w-2.5 h-6 rounded-full shrink-0 transition-all duration-300 ${theme.dot}`;
+      }
+      const mainContentEl = document.getElementById('main-content');
+      if (mainContentEl) mainContentEl.scrollTop = 0;
+
+      const titleEl = document.getElementById('page-title');
+      const subEl = document.getElementById('page-subtitle');
+
+      if (currentPage === 'dashboard') {
+        if (titleEl) titleEl.textContent = currentUser.role === 'warga' ? 'Beranda Layanan Warga' : 'Dashboard Utama';
+        if (subEl) subEl.textContent = currentUser.role === 'warga' ? 'Status pengajuan surat dan data kependudukan Anda' : 'Ringkasan data kependudukan, grafik statistik, dan layanan administrasi dusun';
+        renderDashboardPage();
+      } else if (currentPage === 'penduduk') {
+        if (titleEl) titleEl.textContent = 'Data Penduduk';
+        if (subEl) subEl.textContent = 'Pengelolaan data warga terpadu per wilayah RT/RW';
+        renderPendudukPage();
+      } else if (currentPage === 'profil') {
+        if (titleEl) titleEl.textContent = 'Data Kependudukan Saya';
+        if (subEl) subEl.textContent = 'Rincian biodata resmi kependudukan Anda';
+        renderProfilWargaPage();
+      } else if (currentPage === 'permohonan') {
+        if (titleEl) titleEl.textContent = currentUser.role === 'warga' ? 'Pengajuan Surat Online' : 'Permohonan Surat';
+        if (subEl) subEl.textContent = 'Pengajuan, verifikasi, pengeditan isi, dan cetak surat resmi';
+        renderPermohonanPage();
+      } else if (currentPage === 'bantuan') {
+        if (titleEl) titleEl.textContent = 'Penerima Bantuan Sosial';
+        if (subEl) subEl.textContent = 'Pendataan warga penerima bantuan sosial dusun';
+        renderBantuanPage();
+      } else if (currentPage === 'giat') {
+        if (titleEl) titleEl.textContent = 'Kelompok Giat Warga';
+        if (subEl) subEl.textContent = 'Pendataan kelompok UMKM, Kelompok Tani, PKK, dan organisasi warga';
+        renderGiatPage();
+      } else if (currentPage === 'templates') {
+        if (titleEl) titleEl.textContent = 'Format Jenis Surat';
+        if (subEl) subEl.textContent = 'Pengaturan master template redaksi surat keterangan';
+        renderTemplatesPage();
+      } else if (currentPage === 'pengaturan') {
+        if (titleEl) titleEl.textContent = 'Identitas Dusun, KOP Surat & Wilayah';
+        if (subEl) subEl.textContent = 'Pengaturan identitas desa/dusun, KOP surat, pengurus RT/RW, dan akun perangkat';
+        renderPengaturanPage();
+      } else if (currentPage === 'appscript') {
+        if (titleEl) titleEl.textContent = 'Database & Google Apps Script';
+        if (subEl) subEl.textContent = 'Konfigurasi sinkronisasi cloud Google Spreadsheet';
+        renderAppScriptPage();
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderStatusBadge(status) {
+      if (status === 'Disetujui') {
+        return `<span class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><i data-lucide="check-circle-2" class="w-3 h-3 shrink-0"></i> Selesai & Siap Diambil</span>`;
+      }
+      if (status === 'Perlu Revisi') {
+        return `<span class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200"><i data-lucide="edit-3" class="w-3 h-3 shrink-0"></i> Perlu Revisi</span>`;
+      }
+      if (status === 'Ditolak') {
+        return `<span class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200"><i data-lucide="x-circle" class="w-3 h-3 shrink-0"></i> Ditolak</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200"><i data-lucide="clock" class="w-3 h-3 shrink-0"></i> Menunggu Verifikasi</span>`;
+    }
+
+    function calculateAgeFromDob(dobStr) {
+      const clean = formatCleanIsoDateOnly(dobStr);
+      if (!clean) return null;
+      const d = new Date(clean);
+      if (isNaN(d.getTime())) return null;
+      const diff = Date.now() - d.getTime();
+      const age = Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
+      return age >= 0 && age < 130 ? age : null;
+    }
+
+    function renderDashboardPage() {
+      const container = document.getElementById('main-content');
+      const scopedRes = getScopedResidents();
+      const scopedReqs = getScopedRequests();
+
+      if (currentUser.role === 'warga') {
+        const me = scopedRes[0] || {};
+        const myBantuan = Array.isArray(me.bantuan) ? me.bantuan : (me.bantuan ? String(me.bantuan).split(',').map(s => s.trim()).filter(Boolean) : []);
+        const readyCount = scopedReqs.filter(r => r.status === 'Disetujui').length;
+        const pendingCount = scopedReqs.filter(r => r.status === 'Menunggu Verifikasi').length;
+
+        container.innerHTML = `
+          <div class="ui-card p-5 border border-slate-200/80 bg-gradient-to-r from-brand-700 to-indigo-800 text-white">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-semibold">Layanan Mandiri Warga</span>
+                <h3 class="text-lg sm:text-xl font-extrabold mt-1.5">Selamat Datang, ${escapeHTML(me.nama || currentUser.nama)}</h3>
+                <p class="text-xs text-brand-100 mt-0.5">NIK: ${escapeHTML(me.nik || currentUser.nik)} • Wilayah RT ${escapeHTML(me.rt || currentUser.rt)} / RW ${escapeHTML(me.rw || currentUser.rw)}</p>
+              </div>
+              <button type="button" onclick="openRequestModal()" class="px-4 py-2.5 rounded-xl bg-white text-brand-700 hover:bg-brand-50 text-xs font-extrabold shadow-sm flex items-center gap-2 self-start sm:self-auto">
+                <i data-lucide="file-plus-2" class="w-4 h-4"></i> Ajukan Surat Baru
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="ui-card p-4 border border-slate-200/70">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Total Pengajuan Saya</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${scopedReqs.length}</p>
+            </div>
+            <div class="ui-card p-4 border border-slate-200/70">
+              <p class="text-[11px] font-bold uppercase text-amber-600">Menunggu Verifikasi</p>
+              <p class="text-2xl font-extrabold text-amber-600 mt-1">${pendingCount}</p>
+            </div>
+            <div class="ui-card p-4 border border-slate-200/70">
+              <p class="text-[11px] font-bold uppercase text-emerald-600">Selesai & Siap Diambil</p>
+              <p class="text-2xl font-extrabold text-emerald-600 mt-1">${readyCount}</p>
+            </div>
+          </div>
+
+          <div class="ui-card p-4 border border-slate-200/70">
+            <h4 class="text-xs font-extrabold uppercase text-slate-700 mb-2">Program Bantuan Sosial Terdaftar</h4>
+            ${myBantuan.length > 0
+              ? `<div class="flex flex-wrap gap-2">${myBantuan.map(b => `<span class="px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-xs font-bold">${escapeHTML(b)}</span>`).join('')}</div>`
+              : `<p class="text-xs text-slate-500">Anda belum tercatat sebagai penerima program bantuan sosial aktif.</p>`}
+          </div>
         `;
+        return;
+      }
+
+      const totalJiwa = scopedRes.length;
+      const uniqueKks = new Set(scopedRes.map(r => String(r.kk || '').trim()).filter(Boolean)).size;
+      const maleCount = scopedRes.filter(r => r.jk === 'Laki-laki').length;
+      const femaleCount = scopedRes.filter(r => r.jk === 'Perempuan').length;
+      const malePct = totalJiwa > 0 ? Math.round((maleCount / totalJiwa) * 100) : 0;
+      const femalePct = totalJiwa > 0 ? 100 - malePct : 0;
+
+      const wilayahData = getWilayahFromResidents();
+      const rtLabels = wilayahData.rts.length > 0 ? wilayahData.rts : ['01'];
+      const rtCounts = rtLabels.map(rt => ({
+        rt,
+        count: scopedRes.filter(r => String(r.rt || '').trim().padStart(2, '0') === rt).length
+      }));
+      const maxRtCount = Math.max(1, ...rtCounts.map(x => x.count));
+
+      let ageGroups = { anak: 0, remaja: 0, produktif: 0, lansia: 0 };
+      const jobMap = {};
+      scopedRes.forEach(r => {
+        const age = calculateAgeFromDob(r.tglLahir);
+        if (age !== null) {
+          if (age <= 12) ageGroups.anak++;
+          else if (age <= 21) ageGroups.remaja++;
+          else if (age <= 59) ageGroups.produktif++;
+          else ageGroups.lansia++;
+        } else {
+          ageGroups.produktif++;
+        }
+        const job = String(r.pekerjaan || 'Lainnya').trim() || 'Lainnya';
+        jobMap[job] = (jobMap[job] || 0) + 1;
+      });
+      const topJobs = Object.entries(jobMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+      const pendingReqs = scopedReqs.filter(r => r.status === 'Menunggu Verifikasi');
+      const bantuanRecipientsCount = scopedRes.filter(r => {
+        const b = Array.isArray(r.bantuan) ? r.bantuan : (r.bantuan ? String(r.bantuan).split(',').filter(Boolean) : []);
+        return b.length > 0;
+      }).length;
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="ui-card ui-card-hover p-4 border border-slate-200/70">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase text-slate-400">Total Penduduk</span>
+              <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></span>
+            </div>
+            <p class="text-2xl font-extrabold text-slate-900 mt-2">${totalJiwa} <span class="text-xs font-semibold text-slate-400">Jiwa</span></p>
+            <p class="text-[11px] text-slate-500 mt-1">Tersebar di ${rtLabels.length} wilayah RT</p>
+          </div>
+
+          <div class="ui-card ui-card-hover p-4 border border-slate-200/70">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase text-slate-400">Kepala Keluarga</span>
+              <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="home" class="w-4 h-4"></i></span>
+            </div>
+            <p class="text-2xl font-extrabold text-slate-900 mt-2">${uniqueKks} <span class="text-xs font-semibold text-slate-400">KK</span></p>
+            <p class="text-[11px] text-slate-500 mt-1">Rata-rata ${uniqueKks > 0 ? (totalJiwa / uniqueKks).toFixed(1) : 0} jiwa / KK</p>
+          </div>
+
+          <div class="ui-card ui-card-hover p-4 border border-slate-200/70">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase text-slate-400">Surat Masuk</span>
+              <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="file-clock" class="w-4 h-4"></i></span>
+            </div>
+            <p class="text-2xl font-extrabold text-amber-600 mt-2">${pendingReqs.length} <span class="text-xs font-semibold text-slate-400">Antrean</span></p>
+            <p class="text-[11px] text-slate-500 mt-1">Total ${scopedReqs.length} permohonan surat</p>
+          </div>
+
+          <div class="ui-card ui-card-hover p-4 border border-slate-200/70">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase text-slate-400">Penerima Bantuan</span>
+              <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><i data-lucide="heart-handshake" class="w-4 h-4"></i></span>
+            </div>
+            <p class="text-2xl font-extrabold text-teal-700 mt-2">${bantuanRecipientsCount} <span class="text-xs font-semibold text-slate-400">Warga</span></p>
+            <p class="text-[11px] text-slate-500 mt-1">${bantuanTypes.length} program bantuan aktif</p>
+          </div>
+        </div>
+
+        <!-- GRAFIK STATISTIK KEPENDUDUKAN -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Grafik Sebaran per RT -->
+          <div class="lg:col-span-5 ui-card p-4 border border-slate-200/70 flex flex-col justify-between">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i> Grafik Sebaran Warga per RT
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Data otomatis diambil dari database kependudukan</p>
+            </div>
+            <div class="mt-4 flex items-end justify-around gap-2 h-40 pt-4 px-2 bg-slate-50/80 rounded-xl border border-slate-100">
+              ${rtCounts.map(item => {
+                const heightPct = Math.max(14, Math.round((item.count / maxRtCount) * 100));
+                return `
+                  <div class="flex-1 flex flex-col items-center justify-end h-full">
+                    <span class="text-[11px] font-extrabold text-slate-800 mb-1">${item.count}</span>
+                    <div class="w-full max-w-[38px] rounded-t-lg bg-gradient-to-t from-brand-600 to-indigo-500 transition-all duration-500" style="height: ${heightPct}%"></div>
+                    <span class="text-[10px] font-bold text-slate-600 mt-1.5 pb-1">RT ${escapeHTML(item.rt)}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Rasio Jenis Kelamin -->
+          <div class="lg:col-span-3 ui-card p-4 border border-slate-200/70 flex flex-col justify-between">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-600"></i> Rasio Jenis Kelamin
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Perbandingan Laki-laki & Perempuan</p>
+            </div>
+            <div class="my-3 flex items-center justify-center">
+              <div class="w-28 h-28 rounded-full flex items-center justify-center shadow-inner" style="background: conic-gradient(#2563eb 0% ${malePct}%, #ec4899 ${malePct}% 100%);">
+                <div class="w-16 h-16 rounded-full bg-white flex flex-col items-center justify-center shadow-2xs">
+                  <span class="text-xs font-extrabold text-slate-900">${totalJiwa}</span>
+                  <span class="text-[9px] font-semibold text-slate-400">JIWA</span>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Laki-laki</span>
+                <span class="font-bold text-slate-900">${maleCount} (${malePct}%)</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span> Perempuan</span>
+                <span class="font-bold text-slate-900">${femaleCount} (${femalePct}%)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kelompok Usia & Pekerjaan -->
+          <div class="lg:col-span-4 ui-card p-4 border border-slate-200/70 flex flex-col justify-between">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="activity" class="w-4 h-4 text-amber-600"></i> Kelompok Usia & Pekerjaan
+              </h3>
+              <div class="grid grid-cols-2 gap-1.5 mt-2.5 text-[11px]">
+                <div class="p-2 rounded-lg bg-sky-50 border border-sky-100 flex justify-between"><span class="text-sky-800 font-medium">Anak (0-12)</span><span class="font-extrabold text-sky-900">${ageGroups.anak}</span></div>
+                <div class="p-2 rounded-lg bg-indigo-50 border border-indigo-100 flex justify-between"><span class="text-indigo-800 font-medium">Remaja (13-21)</span><span class="font-extrabold text-indigo-900">${ageGroups.remaja}</span></div>
+                <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-100 flex justify-between"><span class="text-emerald-800 font-medium">Produktif (22-59)</span><span class="font-extrabold text-emerald-900">${ageGroups.produktif}</span></div>
+                <div class="p-2 rounded-lg bg-amber-50 border border-amber-100 flex justify-between"><span class="text-amber-800 font-medium">Lansia (60+)</span><span class="font-extrabold text-amber-900">${ageGroups.lansia}</span></div>
+              </div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100">
+              <p class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Top Pekerjaan Warga</p>
+              <div class="space-y-1">
+                ${topJobs.map(([job, cnt]) => `
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="text-slate-700 truncate pr-2">${escapeHTML(job)}</span>
+                    <span class="px-1.5 py-0.2 rounded bg-slate-100 font-bold text-slate-800">${cnt}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABEL PERMOHONAN SURAT TERBARU -->
+        <div class="ui-card p-4 border border-slate-200/70">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Permohonan Surat Terbaru</h3>
+              <p class="text-[11px] text-slate-500">Daftar pengajuan surat masuk yang perlu diverifikasi atau dicetak</p>
+            </div>
+            <button type="button" onclick="navigateTo('permohonan')" class="px-3 py-1.5 rounded-xl bg-brand-50 text-brand-700 hover:bg-brand-100 text-xs font-bold">Lihat Semua Surat</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-slate-600 uppercase">
+                  <th class="w-10 text-center">No</th>
+                  <th>Tanggal</th>
+                  <th>Pemohon</th>
+                  <th>Jenis Surat</th>
+                  <th>Status</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${scopedReqs.length === 0 ? `
+                  <tr><td colspan="6" class="text-center py-6 text-xs text-slate-400">Belum ada permohonan surat masuk.</td></tr>
+                ` : scopedReqs.slice(0, 5).map((req, idx) => `
+                  <tr class="hover:bg-slate-50/80">
+                    <td class="text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="whitespace-nowrap text-xs text-slate-600">${escapeHTML(formatCleanDate(req.tanggal))}</td>
+                    <td>
+                      <p class="font-bold text-slate-900 text-xs">${escapeHTML(req.namaPemohon)}</p>
+                      <p class="text-[11px] text-slate-500">RT ${escapeHTML(req.rt)} / RW ${escapeHTML(req.rw)}</p>
+                    </td>
+                    <td class="text-xs font-medium text-slate-800">${escapeHTML(req.templateNama)}</td>
+                    <td>${renderStatusBadge(req.status)}</td>
+                    <td class="text-right whitespace-nowrap">
+                      <button type="button" onclick="openRequestModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-bold mr-1">Proses</button>
+                      <button type="button" onclick="openPrintModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold">Cetak</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function autoSetRwFromRt(rtInputVal) {
+      const cleanRt = String(rtInputVal || '').trim().padStart(2, '0');
+      const wilayahData = getWilayahFromResidents();
+      const rwField = document.getElementById('res-rw');
+      if (!rwField) return;
+      if (wilayahData.rtToRwMap[cleanRt]) {
+        rwField.value = wilayahData.rtToRwMap[cleanRt];
+      } else {
+        const cfgRt = (wilayahConfig.rts || []).find(r => String(r.rt).padStart(2, '0') === cleanRt);
+        if (cfgRt && cfgRt.rw) rwField.value = String(cfgRt.rw).padStart(2, '0');
+      }
+    }
+
+    function checkDuplicateNik(nikVal, excludeId = '') {
+      const cleanNik = String(nikVal || '').trim();
+      const warningBox = document.getElementById('nik-duplicate-warning');
+      const nikInput = document.getElementById('res-nik');
+      if (!cleanNik || cleanNik.length < 6) {
+        if (warningBox) warningBox.classList.add('hidden');
+        if (nikInput) nikInput.classList.remove('border-rose-500', 'bg-rose-50');
+        return null;
+      }
+      const existing = residents.find(r => String(r.nik).trim() === cleanNik && String(r.id) !== String(excludeId));
+      if (existing) {
+        if (nikInput) nikInput.classList.add('border-rose-500', 'bg-rose-50');
+        if (warningBox) {
+          const canEditHere = currentUser.role === 'superadmin' || String(existing.rt).padStart(2, '0') === String(currentUser.rt).padStart(2, '0');
+          warningBox.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p class="font-bold text-rose-800">NIK Dobel Terdeteksi (${escapeHTML(cleanNik)})!</p>
+                <p class="text-[11px] text-rose-700">Sudah terdaftar atas nama <strong>${escapeHTML(existing.nama)}</strong> (RT ${escapeHTML(existing.rt)} / RW ${escapeHTML(existing.rw)}). Input baru ditolak, silakan lakukan perbaikan pada data yang sudah ada.</p>
+              </div>
+              ${canEditHere ? `<button type="button" onclick="openResidentModal('${escapeHTML(existing.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shrink-0">Perbaiki Data Existing</button>` : ''}
+            </div>
+          `;
+          warningBox.classList.remove('hidden');
+        }
+        return existing;
+      }
+      if (warningBox) warningBox.classList.add('hidden');
+      if (nikInput) nikInput.classList.remove('border-rose-500', 'bg-rose-50');
+      return null;
+    }
+
+    function renderPendudukPage() {
+      const container = document.getElementById('main-content');
+      const wilayahData = getWilayahFromResidents();
+      const isAdminRt = currentUser.role === 'admin_rt';
+      const defaultRtVal = isAdminRt ? String(currentUser.rt).padStart(2, '0') : '';
+      const defaultRwVal = isAdminRt ? String(currentUser.rw).padStart(2, '0') : '';
+
+      container.innerHTML = `
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div>
+              <h3 id="resident-form-title" class="text-sm font-extrabold text-slate-900">Tambah Data Penduduk Baru</h3>
+              <p class="text-[11px] text-slate-500">Nomor RT dan RW otomatis menyesuaikan data penduduk yang terdaftar.</p>
+            </div>
+            <button type="button" id="resident-cancel-edit-btn" onclick="resetResidentForm()" class="hidden px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Batal Edit</button>
+          </div>
+
+          <form id="resident-form" onsubmit="saveResident(event)" class="mt-3.5 space-y-3">
+            <input type="hidden" id="res-id" />
+
+            <div id="nik-duplicate-warning" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-300 text-xs"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">NIK (16 Digit) *</label>
+                <input type="text" id="res-nik" required maxlength="16" oninput="checkDuplicateNik(this.value, document.getElementById('res-id').value)" placeholder="3303..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nomor KK (16 Digit) *</label>
+                <input type="text" id="res-kk" required maxlength="16" placeholder="3303..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Lengkap *</label>
+                <input type="text" id="res-nama" required placeholder="Nama sesuai KTP" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">PIN Login Warga *</label>
+                <input type="text" id="res-pin" required maxlength="6" placeholder="Contoh: 120585" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Jenis Kelamin *</label>
+                <select id="res-jk" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  <option value="Laki-laki">Laki-laki</option>
+                  <option value="Perempuan">Perempuan</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Tempat Lahir *</label>
+                <input type="text" id="res-tempat" required placeholder="Purbalingga" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Tanggal Lahir *</label>
+                <input type="date" id="res-tgl" required class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Wilayah RT *</label>
+                <input type="text" id="res-rt" list="resident-rt-datalist" required maxlength="3" value="${escapeHTML(defaultRtVal)}" ${isAdminRt ? 'readonly' : ''} oninput="autoSetRwFromRt(this.value)" placeholder="01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+                <datalist id="resident-rt-datalist">
+                  ${wilayahData.rts.map(rt => `<option value="${escapeHTML(rt)}"></option>`).join('')}
+                </datalist>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Wilayah RW *</label>
+                <input type="text" id="res-rw" list="resident-rw-datalist" required maxlength="3" value="${escapeHTML(defaultRwVal)}" ${isAdminRt ? 'readonly' : ''} placeholder="01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+                <datalist id="resident-rw-datalist">
+                  ${wilayahData.rws.map(rw => `<option value="${escapeHTML(rw)}"></option>`).join('')}
+                </datalist>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Status Warga</label>
+                <select id="res-status" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  <option value="Tetap">Tetap</option>
+                  <option value="Pendatang">Pendatang</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Agama</label>
+                <select id="res-agama" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  <option value="Islam">Islam</option>
+                  <option value="Kristen">Kristen</option>
+                  <option value="Katolik">Katolik</option>
+                  <option value="Hindu">Hindu</option>
+                  <option value="Buddha">Buddha</option>
+                  <option value="Konghucu">Konghucu</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Pekerjaan *</label>
+                <input type="text" id="res-pekerjaan" required placeholder="Petani / Wiraswasta / Pelajar" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Alamat / Dusun *</label>
+                <input type="text" id="res-alamat" required placeholder="Dusun 2 RT 01 RW 01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+            </div>
+
+            <div class="pt-2 flex justify-end">
+              <button type="submit" id="resident-submit-btn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5">
+                <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan Data Penduduk
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Daftar Penduduk Terdaftar</h3>
+              <p class="text-[11px] text-slate-500">Menampilkan NIK, Nomor KK, wilayah RT/RW, dan data identitas warga</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="search-resident-input" value="${escapeHTML(residentSearchQuery)}" oninput="handleResidentSearch(this.value)" placeholder="Cari Nama / NIK / No. KK..." class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs w-48 sm:w-56" />
+              ${currentUser.role === 'superadmin' ? `
+                <select id="filter-resident-rt" onchange="handleResidentRtFilter(this.value)" class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+                  <option value="ALL">Semua RT</option>
+                  ${wilayahData.rts.map(rt => `<option value="${escapeHTML(rt)}" ${residentRtFilter === rt ? 'selected' : ''}>RT ${escapeHTML(rt)}</option>`).join('')}
+                </select>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-slate-600 uppercase">
+                  <th class="w-10 text-center">No</th>
+                  <th>Nama Lengkap</th>
+                  <th>NIK & Nomor KK</th>
+                  <th>L/P</th>
+                  <th>TTL</th>
+                  <th>RT / RW</th>
+                  <th>Pekerjaan</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="resident-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      renderResidentTableBody();
+    }
+
+    function handleResidentSearch(val) {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        residentSearchQuery = val;
+        renderResidentTableBody();
+      }, 150);
+    }
+
+    function handleResidentRtFilter(val) {
+      residentRtFilter = val;
+      renderResidentTableBody();
+    }
+
+    function renderResidentTableBody() {
+      const tbody = document.getElementById('resident-table-body');
+      if (!tbody) return;
+      let list = getScopedResidents();
+      if (currentUser.role === 'superadmin' && residentRtFilter !== 'ALL') {
+        list = list.filter(r => String(r.rt || '').trim().padStart(2, '0') === residentRtFilter);
+      }
+      if (residentSearchQuery.trim()) {
+        const q = residentSearchQuery.toLowerCase();
+        list = list.filter(r =>
+          String(r.nama || '').toLowerCase().includes(q) ||
+          String(r.nik || '').includes(q) ||
+          String(r.kk || '').includes(q)
+        );
+      }
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-xs text-slate-400">Tidak ada data penduduk yang sesuai pencarian.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((r, idx) => `
+        <tr class="hover:bg-slate-50/80">
+          <td class="text-center font-bold text-slate-500">${idx + 1}</td>
+          <td>
+            <p class="font-bold text-slate-900 text-xs">${escapeHTML(r.nama)}</p>
+            <p class="text-[11px] text-slate-500">${escapeHTML(r.alamat || '-')}</p>
+          </td>
+          <td class="whitespace-nowrap">
+            <p class="font-mono text-xs font-bold text-slate-800">${escapeHTML(r.nik)}</p>
+            <p class="font-mono text-[11px] text-slate-500">KK: ${escapeHTML(r.kk || '-')}</p>
+          </td>
+          <td class="text-xs font-semibold text-slate-700">${r.jk === 'Laki-laki' ? 'L' : 'P'}</td>
+          <td class="text-xs text-slate-600 whitespace-nowrap">${escapeHTML(r.tempatLahir || '-')}, ${escapeHTML(formatCleanDate(r.tglLahir))}</td>
+          <td class="whitespace-nowrap"><span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold">RT ${escapeHTML(r.rt)} / RW ${escapeHTML(r.rw)}</span></td>
+          <td class="text-xs text-slate-700">${escapeHTML(r.pekerjaan || '-')}</td>
+          <td class="text-right whitespace-nowrap">
+            <button type="button" onclick="openResidentModal('${escapeHTML(r.id)}')" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-bold mr-1">Edit</button>
+            <button type="button" onclick="deleteResident('${escapeHTML(r.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function saveResident(e) {
+      e.preventDefault();
+      const editId = document.getElementById('res-id').value.trim();
+      const nik = document.getElementById('res-nik').value.trim();
+      const kk = document.getElementById('res-kk').value.trim();
+      const nama = document.getElementById('res-nama').value.trim();
+      const pin = document.getElementById('res-pin').value.trim();
+      const jk = document.getElementById('res-jk').value;
+      const tempatLahir = document.getElementById('res-tempat').value.trim();
+      const tglLahir = formatCleanIsoDateOnly(document.getElementById('res-tgl').value);
+      const rt = String(document.getElementById('res-rt').value.trim()).padStart(2, '0');
+      const rw = String(document.getElementById('res-rw').value.trim()).padStart(2, '0');
+      const status = document.getElementById('res-status').value;
+      const agama = document.getElementById('res-agama').value;
+      const pekerjaan = document.getElementById('res-pekerjaan').value.trim();
+      const alamat = document.getElementById('res-alamat').value.trim();
+
+      const dup = checkDuplicateNik(nik, editId);
+      if (dup) {
+        showToast(`Input ditolak! NIK ${nik} sudah terdaftar atas nama ${dup.nama}.`, 'error');
+        return;
+      }
+
+      if (editId) {
+        const idx = residents.findIndex(r => String(r.id) === String(editId));
+        if (idx !== -1) {
+          residents[idx] = {
+            ...residents[idx],
+            nik, kk, nama, pin, jk, tempatLahir, tglLahir, rt, rw, status, agama, pekerjaan, alamat
+          };
+          showToast('Data penduduk berhasil diperbarui.', 'success');
+        }
+      } else {
+        residents.unshift({
+          id: 'res-' + Date.now(),
+          nik, kk, nama, pin, jk, tempatLahir, tglLahir, rt, rw, status, agama, pekerjaan, alamat,
+          bantuan: []
+        });
+        showToast('Penduduk baru berhasil ditambahkan.', 'success');
+      }
+
+      saveAllDataToLocal();
+      renderPendudukPage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openResidentModal(id) {
+      const r = residents.find(item => String(item.id) === String(id));
+      if (!r) return;
+      document.getElementById('res-id').value = r.id;
+      document.getElementById('res-nik').value = r.nik;
+      document.getElementById('res-kk').value = r.kk || '';
+      document.getElementById('res-nama').value = r.nama;
+      document.getElementById('res-pin').value = r.pin || '';
+      document.getElementById('res-jk').value = r.jk || 'Laki-laki';
+      document.getElementById('res-tempat').value = r.tempatLahir || '';
+      document.getElementById('res-tgl').value = formatCleanIsoDateOnly(r.tglLahir);
+      document.getElementById('res-rt').value = String(r.rt || '').padStart(2, '0');
+      document.getElementById('res-rw').value = String(r.rw || '').padStart(2, '0');
+      document.getElementById('res-status').value = r.status || 'Tetap';
+      document.getElementById('res-agama').value = r.agama || 'Islam';
+      document.getElementById('res-pekerjaan').value = r.pekerjaan || '';
+      document.getElementById('res-alamat').value = r.alamat || '';
+
+      document.getElementById('resident-form-title').textContent = `Perbarui Data Penduduk: ${r.nama}`;
+      document.getElementById('resident-submit-btn').innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i> Simpan Perubahan`;
+      document.getElementById('resident-cancel-edit-btn').classList.remove('hidden');
+      document.getElementById('nik-duplicate-warning').classList.add('hidden');
+      document.getElementById('main-content').scrollTop = 0;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function resetResidentForm() {
+      renderPendudukPage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function deleteResident(id) {
+      const target = residents.find(r => String(r.id) === String(id));
+      if (!target) return;
+      openConfirmModal('Hapus Data Penduduk', `Yakin ingin menghapus data warga "${target.nama}" (NIK: ${target.nik})?`, () => {
+        residents = residents.filter(r => String(r.id) !== String(id));
+        saveAllDataToLocal();
+        renderResidentTableBody();
+        showToast('Data penduduk dihapus.', 'info');
+      });
+    }
+
+    function renderProfilWargaPage() {
+      const container = document.getElementById('main-content');
+      const me = getScopedResidents()[0];
+      if (!me) {
+        container.innerHTML = `<div class="ui-card p-6 text-center text-xs text-slate-500">Data biodata warga tidak ditemukan.</div>`;
+        return;
+      }
+      container.innerHTML = `
+        <div class="ui-card p-5 border border-slate-200/70 max-w-2xl">
+          <h3 class="text-sm font-extrabold text-slate-900 pb-3 border-b border-slate-100">Biodata Kependudukan Terdaftar</h3>
+          <div class="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50"><span class="text-slate-400 block text-[10px] uppercase font-bold">Nama Lengkap</span><strong class="text-slate-900 text-sm">${escapeHTML(me.nama)}</strong></div>
+            <div class="p-3 rounded-xl bg-slate-50"><span class="text-slate-400 block text-[10px] uppercase font-bold">NIK / Nomor KK</span><strong class="text-slate-900 font-mono">${escapeHTML(me.nik)} / ${escapeHTML(me.kk || '-')}</strong></div>
+            <div class="p-3 rounded-xl bg-slate-50"><span class="text-slate-400 block text-[10px] uppercase font-bold">Tempat, Tanggal Lahir</span><strong class="text-slate-900">${escapeHTML(me.tempatLahir)}, ${escapeHTML(formatCleanDate(me.tglLahir))}</strong></div>
+            <div class="p-3 rounded-xl bg-slate-50"><span class="text-slate-400 block text-[10px] uppercase font-bold">Jenis Kelamin / Agama</span><strong class="text-slate-900">${escapeHTML(me.jk)} • ${escapeHTML(me.agama || 'Islam')}</strong></div>
+            <div class="p-3 rounded-xl bg-slate-50"><span class="text-slate-400 block text-[10px] uppercase font-bold">Pekerjaan</span><strong class="text-slate-900">${escapeHTML(me.pekerjaan)}</strong></div>
+            <div class="p-3 rounded-xl bg-slate-50"><span class="text-slate-400 block text-[10px] uppercase font-bold">Wilayah & Alamat</span><strong class="text-slate-900">${escapeHTML(me.alamat)}, RT ${escapeHTML(me.rt)} / RW ${escapeHTML(me.rw)}</strong></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPermohonanPage() {
+      const container = document.getElementById('main-content');
+      const list = getScopedRequests();
+
+      container.innerHTML = `
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">${currentUser.role === 'warga' ? 'Riwayat Pengajuan Surat Saya' : 'Daftar Permohonan Surat Warga'}</h3>
+              <p class="text-[11px] text-slate-500">Klik "Tambah Surat Baru" untuk membuat pengajuan, atau "Edit / Verifikasi" untuk menyesuaikan redaksi & status surat.</p>
+            </div>
+            <button type="button" onclick="openRequestModal()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 self-start sm:self-auto">
+              <i data-lucide="file-plus-2" class="w-4 h-4"></i> Tambah Surat Baru
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-slate-600 uppercase">
+                  <th class="w-10 text-center">No</th>
+                  <th>Tanggal</th>
+                  <th>Pemohon</th>
+                  <th>Jenis Surat & Keperluan</th>
+                  <th>Nomor Surat</th>
+                  <th>Status</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${list.length === 0 ? `
+                  <tr><td colspan="7" class="text-center py-8 text-xs text-slate-400">Belum ada permohonan surat tercatat.</td></tr>
+                ` : list.map((req, idx) => `
+                  <tr class="hover:bg-slate-50/80">
+                    <td class="text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="whitespace-nowrap text-xs text-slate-600">${escapeHTML(formatCleanDate(req.tanggal))}</td>
+                    <td>
+                      <p class="font-bold text-slate-900 text-xs">${escapeHTML(req.namaPemohon)}</p>
+                      <p class="text-[11px] text-slate-500">NIK: ${escapeHTML(req.nik)} • RT ${escapeHTML(req.rt)}/RW ${escapeHTML(req.rw)}</p>
+                    </td>
+                    <td>
+                      <p class="font-bold text-slate-800 text-xs">${escapeHTML(req.templateNama)}</p>
+                      <p class="text-[11px] text-slate-500 line-clamp-1">${escapeHTML(req.keperluan)}</p>
+                    </td>
+                    <td class="text-xs font-mono text-slate-700 whitespace-nowrap">${escapeHTML(req.nomorSurat || '-')}</td>
+                    <td>${renderStatusBadge(req.status)}</td>
+                    <td class="text-right whitespace-nowrap">
+                      <button type="button" onclick="openRequestModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-bold mr-1">${currentUser.role === 'warga' ? 'Edit' : 'Verifikasi / Edit'}</button>
+                      <button type="button" onclick="openPrintModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 text-xs font-bold mr-1">Cetak</button>
+                      ${currentUser.role !== 'warga' ? `<button type="button" onclick="deleteLetterRequest('${escapeHTML(req.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold">Hapus</button>` : ''}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openRequestModal(editId = '') {
+      const modal = document.getElementById('letter-request-modal');
+      const pemohonSelect = document.getElementById('req-pemohon-nik');
+      const tplSelect = document.getElementById('req-template-id');
+      const adminStatusBox = document.getElementById('req-admin-status-box');
+
+      const scopedRes = getScopedResidents();
+      pemohonSelect.innerHTML = scopedRes.map(r =>
+        `<option value="${escapeHTML(r.nik)}">${escapeHTML(r.nama)} (${escapeHTML(r.nik)} • RT ${escapeHTML(r.rt)})</option>`
+      ).join('');
+
+      tplSelect.innerHTML = letterTemplates.map(t =>
+        `<option value="${escapeHTML(t.id)}">${escapeHTML(t.nama)}</option>`
+      ).join('');
+
+      if (currentUser.role === 'warga') {
+        adminStatusBox.classList.add('hidden');
+        adminStatusBox.classList.remove('grid');
+      } else {
+        adminStatusBox.classList.remove('hidden');
+        adminStatusBox.classList.add('grid');
+      }
+
+      if (editId) {
+        const existing = letterRequests.find(r => String(r.id) === String(editId));
+        if (!existing) return;
+        document.getElementById('req-edit-id').value = existing.id;
+        document.getElementById('req-modal-title').textContent = 'Edit & Verifikasi Permohonan Surat';
+        document.getElementById('req-submit-btn-text').textContent = 'Simpan Perubahan Surat';
+        pemohonSelect.value = existing.nik;
+        tplSelect.value = existing.templateId;
+        document.getElementById('req-keperluan').value = existing.keperluan || '';
+        document.getElementById('req-custom-body').value = existing.customBody || '';
+        document.getElementById('req-status').value = existing.status || 'Menunggu Verifikasi';
+        document.getElementById('req-nomor-surat').value = existing.nomorSurat || '';
+      } else {
+        document.getElementById('req-edit-id').value = '';
+        document.getElementById('req-modal-title').textContent = 'Formulir Permohonan & Edit Isi Surat';
+        document.getElementById('req-submit-btn-text').textContent = 'Kirim Permohonan';
+        document.getElementById('req-keperluan').value = '';
+        document.getElementById('req-status').value = currentUser.role === 'warga' ? 'Menunggu Verifikasi' : 'Disetujui';
+        document.getElementById('req-nomor-surat').value = '';
+        populateLetterDraft(true);
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeRequestModal() {
+      const modal = document.getElementById('letter-request-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function populateLetterDraft(forceReset = false) {
+      const editId = document.getElementById('req-edit-id').value;
+      if (editId && !forceReset) return;
+
+      const nik = document.getElementById('req-pemohon-nik').value;
+      const tplId = document.getElementById('req-template-id').value;
+      const keperluan = document.getElementById('req-keperluan').value.trim() || '[Keperluan Surat]';
+      const resident = residents.find(r => String(r.nik) === String(nik)) || {};
+      const tpl = letterTemplates.find(t => String(t.id) === String(tplId)) || letterTemplates[0];
+      if (!tpl) return;
+
+      const ttl = `${resident.tempatLahir || '-'}, ${formatCleanDate(resident.tglLahir)}`;
+      let text = String(tpl.isi || '')
+        .replace(/\{NAMA\}/g, resident.nama || '-')
+        .replace(/\{NIK\}/g, resident.nik || '-')
+        .replace(/\{KK\}/g, resident.kk || '-')
+        .replace(/\{TTL\}/g, ttl)
+        .replace(/\{PEKERJAAN\}/g, resident.pekerjaan || '-')
+        .replace(/\{ALAMAT\}/g, resident.alamat || '-')
+        .replace(/\{RT\}/g, resident.rt || '-')
+        .replace(/\{RW\}/g, resident.rw || '-')
+        .replace(/\{KEPERLUAN\}/g, keperluan);
+
+      document.getElementById('req-custom-body').value = text;
+    }
+
+    function toggleExtraLetterClauseBox() {
+      const box = document.getElementById('req-extra-clause-box');
+      if (box) box.classList.toggle('hidden');
+    }
+
+    function insertFieldLineIntoLetter(label) {
+      const nik = document.getElementById('req-pemohon-nik').value;
+      const resident = residents.find(r => String(r.nik) === String(nik)) || {};
+      let value = '...';
+      if (label === 'No. KK') value = resident.kk || '-';
+      if (label === 'Agama') value = resident.agama || 'Islam';
+
+      const textarea = document.getElementById('req-custom-body');
+      const newLine = `${label} : ${value}`;
+      const lines = textarea.value.split('\n');
+      let lastColonIdx = -1;
+      lines.forEach((l, idx) => {
+        if (l.includes(':') && !l.trim().endsWith(':')) lastColonIdx = idx;
+      });
+      if (lastColonIdx !== -1) {
+        lines.splice(lastColonIdx + 1, 0, newLine);
+        textarea.value = lines.join('\n');
+      } else {
+        textarea.value += `\n${newLine}`;
+      }
+      showToast(`Baris "${label}" ditambahkan.`, 'info');
+    }
+
+    function insertNumberedPointIntoLetter() {
+      const textarea = document.getElementById('req-custom-body');
+      const matches = textarea.value.match(/^\d+\.\s/gm);
+      const nextNum = matches ? matches.length + 1 : 1;
+      textarea.value += `\n${nextNum}. Keterangan tambahan poin ke-${nextNum}...`;
+      textarea.focus();
+    }
+
+    function appendCustomParagraphToLetter() {
+      const inp = document.getElementById('req-extra-paragraph-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      const textarea = document.getElementById('req-custom-body');
+      textarea.value = textarea.value.trimEnd() + `\n\n${val}`;
+      inp.value = '';
+      showToast('Keterangan tambahan berhasil dimasukkan ke isi surat.', 'success');
+    }
+
+    function submitLetterRequest(e) {
+      e.preventDefault();
+      if (isSubmittingLetter) return;
+      isSubmittingLetter = true;
+
+      try {
+        const editId = document.getElementById('req-edit-id').value.trim();
+        const nik = document.getElementById('req-pemohon-nik').value;
+        const tplId = document.getElementById('req-template-id').value;
+        const keperluan = document.getElementById('req-keperluan').value.trim();
+        const customBody = document.getElementById('req-custom-body').value.trim();
+        const status = currentUser.role === 'warga' ? 'Menunggu Verifikasi' : document.getElementById('req-status').value;
+        const nomorSurat = currentUser.role === 'warga' ? '' : document.getElementById('req-nomor-surat').value.trim();
+
+        const resident = residents.find(r => String(r.nik) === String(nik)) || {};
+        const tpl = letterTemplates.find(t => String(t.id) === String(tplId)) || {};
+
+        if (editId) {
+          const idx = letterRequests.findIndex(r => String(r.id) === String(editId));
+          if (idx !== -1) {
+            letterRequests[idx] = {
+              ...letterRequests[idx],
+              nik,
+              namaPemohon: resident.nama || letterRequests[idx].namaPemohon,
+              rt: resident.rt || letterRequests[idx].rt,
+              rw: resident.rw || letterRequests[idx].rw,
+              templateId: tplId,
+              templateNama: tpl.nama || letterRequests[idx].templateNama,
+              keperluan,
+              customBody,
+              status,
+              nomorSurat
+            };
+            showToast('Permohonan surat berhasil diperbarui.', 'success');
+          }
+        } else {
+          const todayIso = new Date().toISOString().split('T')[0];
+          const duplicateRecent = letterRequests.find(r =>
+            String(r.nik) === String(nik) &&
+            String(r.templateId) === String(tplId) &&
+            String(r.keperluan).toLowerCase() === keperluan.toLowerCase() &&
+            formatCleanIsoDateOnly(r.tanggal) === todayIso
+          );
+          if (duplicateRecent) {
+            showToast('Permohonan surat yang sama hari ini sudah tercatat di database.', 'info');
+            closeRequestModal();
+            return;
+          }
+
+          letterRequests.unshift({
+            id: 'req-' + Date.now(),
+            tanggal: todayIso,
+            nik,
+            namaPemohon: resident.nama || 'Warga',
+            rt: resident.rt || '01',
+            rw: resident.rw || '01',
+            templateId: tplId,
+            templateNama: tpl.nama || 'Surat Keterangan',
+            keperluan,
+            customBody,
+            status,
+            nomorSurat
+          });
+          showToast('Permohonan surat berhasil dikirim.', 'success');
+        }
+
+        saveAllDataToLocal();
+        closeRequestModal();
+        updateNotificationBadges();
+        renderCurrentPage();
+      } finally {
+        setTimeout(() => { isSubmittingLetter = false; }, 500);
+      }
+    }
+
+    function deleteLetterRequest(id) {
+      openConfirmModal('Hapus Permohonan Surat', 'Yakin ingin menghapus data permohonan surat ini?', () => {
+        letterRequests = letterRequests.filter(r => String(r.id) !== String(id));
+        saveAllDataToLocal();
+        updateNotificationBadges();
+        renderPermohonanPage();
+        if (window.lucide) lucide.createIcons();
+        showToast('Permohonan surat dihapus.', 'info');
+      });
+    }
+
+    function formatLetterBodyForPrint(rawBody) {
+      const lines = String(rawBody || '').split('\n');
+      return lines.map(line => {
+        const trimmed = line.trim();
+        if (!trimmed) return `<div class="h-2.5"></div>`;
+
+        const colonMatch = trimmed.match(/^([^:]{2,34}):\s*(.+)$/);
+        if (colonMatch) {
+          return `
+            <div class="grid grid-cols-[155px_12px_1fr] sm:grid-cols-[185px_14px_1fr] items-baseline pl-3 sm:pl-6">
+              <span class="font-medium">${escapeHTML(colonMatch[1].trim())}</span>
+              <span>:</span>
+              <span class="font-semibold">${escapeHTML(colonMatch[2].trim())}</span>
+            </div>
+          `;
+        }
+
+        const numMatch = trimmed.match(/^(\d+\.)\s+(.+)$/);
+        if (numMatch) {
+          return `
+            <div class="grid grid-cols-[24px_1fr] items-baseline pl-2 sm:pl-4">
+              <span class="font-semibold">${escapeHTML(numMatch[1])}</span>
+              <span>${escapeHTML(numMatch[2])}</span>
+            </div>
+          `;
+        }
+
+        return `<p class="indent-6">${escapeHTML(trimmed)}</p>`;
       }).join('');
     }
 
-    function openPrintModal(id) {
-      const req = letterRequests.find(r => r.id === id);
+    function openPrintModal(reqId) {
+      const req = letterRequests.find(r => String(r.id) === String(reqId));
       if (!req) return;
 
-      const desaText = `Desa ${appSettings.desa || 'Makam'}`;
-      const kecText = `Kecamatan ${appSettings.kecamatan || 'Rembang'}`;
-      const kabText = `Pemerintah Kabupaten ${appSettings.kabupaten || 'Purbalingga'}`;
-      const alamatText = appSettings.alamat || `Alamat: ${desaText}, ${kecText}, Kabupaten ${appSettings.kabupaten || 'Purbalingga'}`;
+      const desaName = appSettings.desa || 'Makam';
+      const kecName = appSettings.kecamatan || 'Rembang';
+      const kabName = appSettings.kabupaten || 'Purbalingga';
 
       document.getElementById('print-kop-logo').src = appSettings.logoUrl || DEFAULT_SETTINGS.logoUrl;
-      document.getElementById('print-kop-kab').textContent = kabText;
-      document.getElementById('print-kop-kec').textContent = kecText;
-      document.getElementById('print-kop-desa').textContent = desaText;
-      document.getElementById('print-kop-alamat').textContent = alamatText;
+      document.getElementById('print-kop-kab').textContent = `PEMERINTAH KABUPATEN ${kabName.toUpperCase()}`;
+      document.getElementById('print-kop-kec').textContent = `KECAMATAN ${kecName.toUpperCase()}`;
+      document.getElementById('print-kop-desa').textContent = `DESA ${desaName.toUpperCase()}`;
+      document.getElementById('print-kop-alamat').textContent = appSettings.alamat || `Desa ${desaName}, Kec. ${kecName}, Kab. ${kabName}`;
 
       document.getElementById('print-letter-title').textContent = (req.templateNama || 'SURAT KETERANGAN').toUpperCase();
-      document.getElementById('print-letter-number').textContent = `Nomor: ${req.nomorSurat || '470 / ... / DS / 2026'}`;
-      document.getElementById('print-letter-body').innerHTML = formatLetterBodyForPrint(req.customBody || '');
+      document.getElementById('print-letter-number').textContent = `Nomor: ${req.nomorSurat || '470 / ..... / DS / 2026'}`;
+      document.getElementById('print-letter-body').innerHTML = formatLetterBodyForPrint(req.customBody);
 
-      document.getElementById('print-date-city').textContent = `${appSettings.desa || 'Makam'}, ${formatCleanDate(req.tanggal)}`;
-      document.getElementById('print-signer-head').textContent = `Kepala ${desaText}`;
-      const signerRole = appSettings.signerRole || 'Kepala Desa';
-      const signerTitleEl = document.getElementById('print-signer-title');
-      if (signerRole && signerRole !== 'Kepala Desa') {
-        signerTitleEl.textContent = appSettings.signerTitle || `a.n. ${signerRole}`;
-      } else {
-        signerTitleEl.textContent = '';
-      }
-      document.getElementById('print-signer-name').textContent = (appSettings.kades || `KEPALA ${desaText.toUpperCase()}`).toUpperCase();
+      const dateFormatted = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('print-date-city').textContent = `${desaName}, ${dateFormatted}`;
+      document.getElementById('print-signer-head').textContent = `Kepala Desa ${desaName}`;
+      document.getElementById('print-signer-title').textContent = appSettings.signerTitle && appSettings.signerTitle !== `Kepala Desa ${desaName}` ? appSettings.signerTitle : '';
+      document.getElementById('print-signer-name').textContent = (appSettings.kades || `KEPALA DESA ${desaName}`).toUpperCase();
 
       const modal = document.getElementById('print-preview-modal');
       modal.classList.remove('hidden');
@@ -1514,298 +2538,64 @@
       modal.classList.remove('flex');
     }
 
-    function openNewRequestModal() {
-      document.getElementById('req-edit-id').value = '';
-      document.getElementById('req-keperluan').value = '';
-      document.getElementById('req-nomor-surat').value = '';
-      document.getElementById('req-status').value = 'Menunggu Verifikasi';
-      const extraInp = document.getElementById('req-extra-paragraph-input');
-      if (extraInp) extraInp.value = '';
-
-      const pemohonSelect = document.getElementById('req-pemohon-nik');
-      const scopedRes = getScopedResidents();
-      pemohonSelect.innerHTML = scopedRes.map(r => `<option value="${escapeHTML(r.nik)}">${escapeHTML(r.nama)} (NIK: ${escapeHTML(r.nik)})</option>`).join('');
-
-      const tplSelect = document.getElementById('req-template-id');
-      tplSelect.innerHTML = letterTemplates.map(t => `<option value="${escapeHTML(t.id)}">${escapeHTML(t.nama)}</option>`).join('');
-
-      const adminBox = document.getElementById('req-admin-status-box');
-      if (currentUser.role !== 'warga') {
-        adminBox.classList.remove('hidden');
-        adminBox.classList.add('grid');
-      } else {
-        adminBox.classList.add('hidden');
-        adminBox.classList.remove('grid');
-      }
-
-      populateLetterDraft(true);
-      const modal = document.getElementById('letter-request-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function toggleExtraLetterClauseBox() {
-      const box = document.getElementById('req-extra-clause-box');
-      if (!box) return;
-      box.classList.toggle('hidden');
-    }
-
-    function insertFieldLineIntoLetter(labelName) {
-      const bodyArea = document.getElementById('req-custom-body');
-      const nik = document.getElementById('req-pemohon-nik')?.value;
-      const res = residents.find(r => String(r.nik) === String(nik));
-      if (!bodyArea) return;
-
-      let defaultVal = '...';
-      if (labelName === 'No. KK' && res) defaultVal = res.kk || '-';
-      else if (labelName === 'Agama' && res) defaultVal = res.agama || 'Islam';
-
-      const paddedLabel = labelName.padEnd(18, ' ');
-      const newLine = `${paddedLabel}: ${defaultVal}`;
-      const currentText = bodyArea.value;
-      const lines = currentText.split('\n');
-
-      let lastColonIdx = -1;
-      lines.forEach((l, i) => {
-        if (/^[^:]{2,36}?\s*:/.test(l)) lastColonIdx = i;
-      });
-
-      if (lastColonIdx !== -1) {
-        lines.splice(lastColonIdx + 1, 0, newLine);
-        bodyArea.value = lines.join('\n');
-      } else {
-        bodyArea.value = `${currentText.trim()}\n${newLine}`;
-      }
-      bodyArea.focus();
-      showToast(`Baris "${labelName}" ditambahkan dengan titik dua sejajar.`, 'info');
-    }
-
-    function insertNumberedPointIntoLetter() {
-      const bodyArea = document.getElementById('req-custom-body');
-      if (!bodyArea) return;
-      const lines = bodyArea.value.split('\n');
-      let maxNum = 0;
-      lines.forEach(l => {
-        const m = l.trim().match(/^(\d+)[\.\)]/);
-        if (m) {
-          const n = parseInt(m[1], 10);
-          if (n > maxNum) maxNum = n;
-        }
-      });
-      const nextNum = maxNum + 1;
-      const customNote = document.getElementById('req-extra-paragraph-input')?.value.trim();
-      const pointText = customNote || 'Keterangan tambahan poin ke-' + nextNum + '...';
-      bodyArea.value = `${bodyArea.value.trim()}\n${nextNum}. ${pointText}`;
-      if (customNote) {
-        document.getElementById('req-extra-paragraph-input').value = '';
-      }
-      bodyArea.focus();
-      showToast(`Poin nomor ${nextNum} ditambahkan ke isi surat.`, 'info');
-    }
-
-    function appendCustomParagraphToLetter() {
-      const inputEl = document.getElementById('req-extra-paragraph-input');
-      const bodyArea = document.getElementById('req-custom-body');
-      if (!inputEl || !bodyArea) return;
-      const extraText = inputEl.value.trim();
-      if (!extraText) {
-        showToast('Ketik isi atau keterangan tambahan terlebih dahulu.', 'error');
-        inputEl.focus();
-        return;
-      }
-      bodyArea.value = `${bodyArea.value.trim()}\n\n${extraText}`;
-      inputEl.value = '';
-      bodyArea.focus();
-      showToast('Isi tambahan berhasil dimasukkan ke redaksi surat!', 'success');
-    }
-
-    function openEditRequestModal(id) {
-      const req = letterRequests.find(r => r.id === id);
-      if (!req) return;
-      openNewRequestModal();
-      document.getElementById('req-edit-id').value = req.id;
-      document.getElementById('req-pemohon-nik').value = req.nik;
-      document.getElementById('req-template-id').value = req.templateId;
-      document.getElementById('req-keperluan').value = req.keperluan;
-      document.getElementById('req-custom-body').value = req.customBody;
-      document.getElementById('req-status').value = req.status || 'Menunggu Verifikasi';
-      document.getElementById('req-nomor-surat').value = req.nomorSurat || '';
-    }
-
-    function closeRequestModal() {
-      const modal = document.getElementById('letter-request-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function populateLetterDraft(forceReset = false) {
-      const nik = document.getElementById('req-pemohon-nik')?.value;
-      const tplId = document.getElementById('req-template-id')?.value;
-      const keperluan = document.getElementById('req-keperluan')?.value || 'Administrasi Umum';
-      const res = residents.find(r => String(r.nik) === String(nik));
-      const tpl = letterTemplates.find(t => t.id === tplId);
-      const bodyArea = document.getElementById('req-custom-body');
-      if (!res || !tpl || !bodyArea) return;
-
-      const ttl = `${res.tempatLahir || '-'}, ${formatCleanDate(res.tglLahir)}`;
-      const padLabel = (lbl) => lbl.padEnd(18, ' ');
-      const rendered = (tpl.isi || '')
-        .split('\n')
-        .map(line => {
-          const kv = line.match(/^([^:]{2,30}?)\s*:\s*(.*)$/);
-          if (kv && !/^https?:\/\//i.test(line.trim())) {
-            return `${padLabel(kv[1].trim())}: ${kv[2]}`;
-          }
-          return line;
-        })
-        .join('\n')
-        .replace(/\{NAMA\}/g, res.nama || '')
-        .replace(/\{NIK\}/g, res.nik || '')
-        .replace(/\{KK\}/g, res.kk || '-')
-        .replace(/\{TTL\}/g, ttl)
-        .replace(/\{PEKERJAAN\}/g, res.pekerjaan || '-')
-        .replace(/\{ALAMAT\}/g, res.alamat || '-')
-        .replace(/\{RT\}/g, res.rt || '01')
-        .replace(/\{RW\}/g, res.rw || '01')
-        .replace(/\{KEPERLUAN\}/g, keperluan);
-      bodyArea.value = rendered;
-    }
-
-    function submitLetterRequest(e) {
-      e.preventDefault();
-      if (isSubmittingLetter) return;
-      isSubmittingLetter = true;
-
-      try {
-        const editId = document.getElementById('req-edit-id').value;
-        const nik = document.getElementById('req-pemohon-nik').value;
-        const tplId = document.getElementById('req-template-id').value;
-        const res = residents.find(r => String(r.nik) === String(nik));
-        const tpl = letterTemplates.find(t => t.id === tplId);
-        if (!res || !tpl) return;
-
-        const keperluanVal = document.getElementById('req-keperluan').value.trim();
-        const customBodyVal = document.getElementById('req-custom-body').value;
-        const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-
-        if (!editId) {
-          const alreadyExists = letterRequests.some(r =>
-            String(r.nik) === String(res.nik) &&
-            String(r.templateId) === String(tpl.id) &&
-            String(r.keperluan || '').trim().toLowerCase() === keperluanVal.toLowerCase() &&
-            r.status === 'Menunggu Verifikasi'
-          );
-          if (alreadyExists) {
-            showToast('Permohonan surat yang sama sudah tercatat di database dan sedang diproses.', 'info');
-            closeRequestModal();
-            return;
-          }
-        }
-
-        const payload = {
-          id: editId || `req-${Date.now()}`,
-          tanggal: editId ? (letterRequests.find(r => r.id === editId)?.tanggal || today) : today,
-          nik: res.nik,
-          namaPemohon: res.nama,
-          rt: res.rt,
-          rw: res.rw,
-          templateId: tpl.id,
-          templateNama: tpl.nama,
-          keperluan: keperluanVal,
-          customBody: customBodyVal,
-          status: currentUser.role === 'warga' ? 'Menunggu Verifikasi' : document.getElementById('req-status').value,
-          nomorSurat: document.getElementById('req-nomor-surat').value.trim()
-        };
-
-        if (editId) {
-          const idx = letterRequests.findIndex(r => r.id === editId);
-          if (idx !== -1) letterRequests[idx] = payload;
-          showToast('Permohonan surat diperbarui!', 'success');
-        } else {
-          letterRequests.unshift(payload);
-          letterRequests = deduplicateById(letterRequests, 'id');
-          playTingTongSound();
-          showToast('Permohonan surat berhasil dikirim!', 'success');
-        }
-
-        saveAllDataToLocal();
-        closeRequestModal();
-        updateNotificationBadges();
-        renderCurrentPage();
-      } finally {
-        setTimeout(() => { isSubmittingLetter = false; }, 600);
-      }
-    }
-
     function renderBantuanPage() {
       const container = document.getElementById('main-content');
       const scopedRes = getScopedResidents();
-      const filteredSelectRes = bantuanResidentSearchQuery.trim()
-        ? scopedRes.filter(r =>
-            String(r.nama).toLowerCase().includes(bantuanResidentSearchQuery.toLowerCase()) ||
-            String(r.nik).includes(bantuanResidentSearchQuery)
-          )
-        : scopedRes;
-
-      const recipientsList = scopedRes.filter(r => Array.isArray(r.bantuan) && r.bantuan.length > 0);
+      const recipients = scopedRes.filter(r => {
+        const list = Array.isArray(r.bantuan) ? r.bantuan : (r.bantuan ? String(r.bantuan).split(',').map(s => s.trim()).filter(Boolean) : []);
+        return list.length > 0;
+      });
 
       container.innerHTML = `
-        <div class="ui-card p-4 border border-slate-200/70">
-          <h3 class="text-sm font-bold text-slate-900 mb-3">Tambah Penerima Bantuan Sosial</h3>
-          <form onsubmit="assignBantuanToResident(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Cari Warga (Nama / NIK)</label>
-              <input type="text" id="bantuan-resident-search" value="${escapeHTML(bantuanResidentSearchQuery)}" oninput="filterBantuanResidentSelect(this.value)" placeholder="Ketik nama atau NIK..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Pilih Warga (${filteredSelectRes.length}) *</label>
-              <select id="bantuan-resident-nik" required class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
-                ${filteredSelectRes.map(r => `<option value="${escapeHTML(r.nik)}">${escapeHTML(r.nama)} (RT ${escapeHTML(r.rt)} - ${escapeHTML(r.nik)})</option>`).join('') || `<option value="">Warga tidak ditemukan</option>`}
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Program Bantuan *</label>
-              <select id="bantuan-program-select" required class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
-                ${bantuanTypes.map(b => `<option value="${escapeHTML(b)}">${escapeHTML(b)}</option>`).join('')}
-              </select>
-            </div>
-            <div class="flex items-end">
-              <button type="submit" class="w-full h-9 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">+ Tetapkan Bantuan</button>
-            </div>
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+          <h3 class="text-sm font-extrabold text-slate-900">Tetapkan Penerima Bantuan Sosial</h3>
+          <p class="text-[11px] text-slate-500 mb-3">Pilih warga dan program bantuan yang diterima.</p>
+          <form onsubmit="assignBantuanToResident(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <select id="bantuan-resident-select" required class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+              ${scopedRes.map(r => `<option value="${escapeHTML(r.nik)}">${escapeHTML(r.nama)} (NIK: ${escapeHTML(r.nik)} • RT ${escapeHTML(r.rt)})</option>`).join('')}
+            </select>
+            <select id="bantuan-type-select" required class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+              ${bantuanTypes.map(b => `<option value="${escapeHTML(b)}">${escapeHTML(b)}</option>`).join('')}
+            </select>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">+ Tambahkan Bantuan</button>
           </form>
         </div>
 
-        <div class="ui-card p-4 border border-slate-200/70">
-          <h3 class="text-sm font-bold text-slate-900 mb-3">Daftar Warga Penerima Bantuan (${recipientsList.length})</h3>
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+          <h3 class="text-sm font-extrabold text-slate-900 mb-3">Daftar Warga Penerima Bantuan</h3>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="text-slate-600">
+                <tr class="text-slate-600 uppercase">
                   <th class="w-10 text-center">No</th>
                   <th>Nama Warga</th>
-                  <th>NIK</th>
-                  <th>RT / RW</th>
+                  <th>NIK & Wilayah</th>
                   <th>Program Bantuan Diterima</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${recipientsList.map((r, idx) => `
-                  <tr>
-                    <td class="text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
-                    <td class="font-bold text-slate-900">${escapeHTML(r.nama)}</td>
-                    <td class="font-mono text-xs">${escapeHTML(r.nik)}</td>
-                    <td>RT ${escapeHTML(r.rt)} / RW ${escapeHTML(r.rw)}</td>
-                    <td class="space-x-1 space-y-1">
-                      ${(r.bantuan || []).map(prog => `
-                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold">
-                          ${escapeHTML(prog)}
-                          <button type="button" onclick="removeBantuanFromResident('${escapeHTML(r.nik)}', '${escapeHTML(prog)}')" class="text-rose-500 hover:text-rose-700 font-bold ml-1" title="Hapus">×</button>
-                        </span>
-                      `).join('')}
-                    </td>
-                  </tr>
-                `).join('') || `<tr><td colspan="5" class="text-center text-slate-400 py-6 text-xs">Belum ada data penerima bantuan.</td></tr>`}
+                ${recipients.length === 0 ? `
+                  <tr><td colspan="4" class="text-center py-6 text-xs text-slate-400">Belum ada warga penerima bantuan.</td></tr>
+                ` : recipients.map((r, idx) => {
+                  const bList = Array.isArray(r.bantuan) ? r.bantuan : String(r.bantuan).split(',').map(s => s.trim()).filter(Boolean);
+                  return `
+                    <tr>
+                      <td class="text-center font-bold text-slate-500">${idx + 1}</td>
+                      <td class="font-bold text-slate-900 text-xs">${escapeHTML(r.nama)}</td>
+                      <td class="text-xs text-slate-600">${escapeHTML(r.nik)} • RT ${escapeHTML(r.rt)}/RW ${escapeHTML(r.rw)}</td>
+                      <td>
+                        <div class="flex flex-wrap gap-1.5">
+                          ${bList.map(b => `
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[11px] font-bold">
+                              ${escapeHTML(b)}
+                              <button type="button" onclick="removeBantuanFromResident('${escapeHTML(r.nik)}', '${escapeHTML(b)}')" class="text-rose-500 hover:text-rose-700 ml-1">&times;</button>
+                            </span>
+                          `).join('')}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -1813,85 +2603,110 @@
       `;
     }
 
-    function filterBantuanResidentSelect(val) {
-      bantuanResidentSearchQuery = val;
-      const selectEl = document.getElementById('bantuan-resident-nik');
-      if (!selectEl) return;
-      const scopedRes = getScopedResidents();
-      const filtered = val.trim()
-        ? scopedRes.filter(r =>
-            String(r.nama).toLowerCase().includes(val.toLowerCase()) ||
-            String(r.nik).includes(val)
-          )
-        : scopedRes;
-      selectEl.innerHTML = filtered.map(r => `<option value="${escapeHTML(r.nik)}">${escapeHTML(r.nama)} (RT ${escapeHTML(r.rt)} - ${escapeHTML(r.nik)})</option>`).join('') || `<option value="">Warga tidak ditemukan</option>`;
-    }
-
     function assignBantuanToResident(e) {
       e.preventDefault();
-      const nik = document.getElementById('bantuan-resident-nik')?.value;
-      const program = document.getElementById('bantuan-program-select')?.value;
+      const nik = document.getElementById('bantuan-resident-select').value;
+      const jenis = document.getElementById('bantuan-type-select').value;
       const res = residents.find(r => String(r.nik) === String(nik));
-      if (!res || !program) {
-        showToast('Pilih warga dan program bantuan terlebih dahulu.', 'error');
-        return;
-      }
-      if (!Array.isArray(res.bantuan)) res.bantuan = [];
-      if (!res.bantuan.includes(program)) {
-        res.bantuan.push(program);
+      if (!res) return;
+      const current = Array.isArray(res.bantuan) ? res.bantuan : (res.bantuan ? String(res.bantuan).split(',').map(s => s.trim()).filter(Boolean) : []);
+      if (!current.includes(jenis)) {
+        current.push(jenis);
+        res.bantuan = current;
         saveAllDataToLocal();
-        showToast(`${res.nama} ditambahkan sebagai penerima ${program}.`, 'success');
+        renderBantuanPage();
+        showToast('Bantuan berhasil ditambahkan ke warga.', 'success');
       } else {
-        showToast(`${res.nama} sudah terdaftar pada program ${program}.`, 'info');
+        showToast('Warga sudah terdaftar pada bantuan tersebut.', 'info');
       }
-      renderBantuanPage();
     }
 
-    function removeBantuanFromResident(nik, program) {
+    function removeBantuanFromResident(nik, jenis) {
       const res = residents.find(r => String(r.nik) === String(nik));
-      if (!res || !Array.isArray(res.bantuan)) return;
-      res.bantuan = res.bantuan.filter(b => b !== program);
+      if (!res) return;
+      const current = Array.isArray(res.bantuan) ? res.bantuan : String(res.bantuan || '').split(',').map(s => s.trim()).filter(Boolean);
+      res.bantuan = current.filter(b => b !== jenis);
       saveAllDataToLocal();
       renderBantuanPage();
-      showToast('Status bantuan warga diperbarui.', 'success');
+      showToast('Program bantuan dihapus dari warga.', 'info');
     }
 
     function renderGiatPage() {
       const container = document.getElementById('main-content');
       container.innerHTML = `
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+          <h3 class="text-sm font-extrabold text-slate-900 mb-3">Tambah Kelompok Giat Warga</h3>
+          <form onsubmit="addGiatGroup(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input type="text" id="giat-nama" required placeholder="Nama Kelompok (PKK / Karang Taruna)" class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+            <input type="text" id="giat-kategori" required placeholder="Kategori (Sosial / Ekonomi)" class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+            <input type="text" id="giat-jadwal" required placeholder="Jadwal (Minggu Pagi)" class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">+ Tambah Kelompok</button>
+          </form>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          ${giatGroups.map(g => `
-            <div class="ui-card p-4 border border-slate-200/70">
-              <div class="flex items-center justify-between mb-2">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700">${escapeHTML(g.kategori)}</span>
-                <span class="text-xs text-slate-400">${escapeHTML(g.jadwal)}</span>
+          ${giatGroups.map(g => {
+            const members = Array.isArray(g.anggotaNiks) ? g.anggotaNiks : (g.anggotaNiks ? String(g.anggotaNiks).split(',').map(s => s.trim()).filter(Boolean) : []);
+            return `
+              <div class="ui-card p-4 border border-slate-200/70">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[10px] font-bold uppercase">${escapeHTML(g.kategori)}</span>
+                    <h4 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHTML(g.nama)}</h4>
+                    <p class="text-[11px] text-slate-500">Jadwal: ${escapeHTML(g.jadwal)} • ${members.length} Anggota</p>
+                  </div>
+                  <button type="button" onclick="deleteGiatGroup('${escapeHTML(g.id)}')" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold">Hapus</button>
+                </div>
               </div>
-              <h3 class="text-sm font-bold text-slate-900">${escapeHTML(g.nama)}</h3>
-              <p class="text-xs text-slate-500 mt-1">Jumlah Anggota: <strong>${(g.anggotaNiks || []).length} Warga</strong></p>
-            </div>
-          `).join('')}
+            `;
+          }).join('')}
         </div>
       `;
+    }
+
+    function addGiatGroup(e) {
+      e.preventDefault();
+      giatGroups.push({
+        id: 'giat-' + Date.now(),
+        nama: document.getElementById('giat-nama').value.trim(),
+        kategori: document.getElementById('giat-kategori').value.trim(),
+        jadwal: document.getElementById('giat-jadwal').value.trim(),
+        rt: 'ALL',
+        anggotaNiks: []
+      });
+      saveAllDataToLocal();
+      renderGiatPage();
+      showToast('Kelompok giat warga ditambahkan.', 'success');
+    }
+
+    function deleteGiatGroup(id) {
+      giatGroups = giatGroups.filter(g => String(g.id) !== String(id));
+      saveAllDataToLocal();
+      renderGiatPage();
+      showToast('Kelompok giat dihapus.', 'info');
     }
 
     function renderTemplatesPage() {
       const container = document.getElementById('main-content');
       container.innerHTML = `
-        <div class="ui-card p-4 border border-slate-200/70">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-bold text-slate-900">Varian Format Jenis Surat</h3>
-            <button type="button" onclick="openTemplateModal()" class="px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold">+ Tambah Format</button>
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Master Format Jenis Surat</h3>
+              <p class="text-[11px] text-slate-500">Kelola template surat yang tersedia untuk warga dan admin</p>
+            </div>
+            <button type="button" onclick="openTemplateModal()" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold">+ Tambah Format Surat</button>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${letterTemplates.map(t => `
-              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col justify-between">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${letterTemplates.map(tpl => `
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
                 <div>
-                  <span class="text-[11px] font-bold text-violet-700">${escapeHTML(t.kode)}</span>
-                  <h4 class="text-sm font-bold text-slate-900 mt-0.5">${escapeHTML(t.nama)}</h4>
-                  <p class="text-xs text-slate-500 mt-1">${escapeHTML(t.deskripsi)}</p>
+                  <span class="px-2 py-0.5 rounded bg-violet-100 text-violet-700 text-[10px] font-bold">${escapeHTML(tpl.kode)}</span>
+                  <h4 class="text-sm font-extrabold text-slate-900 mt-1.5">${escapeHTML(tpl.nama)}</h4>
+                  <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(tpl.deskripsi)}</p>
                 </div>
-                <div class="mt-3 pt-2 border-t border-slate-200 flex justify-end gap-2">
-                  <button type="button" onclick="openTemplateModal('${escapeHTML(t.id)}')" class="text-xs font-semibold text-brand-600 hover:underline">Edit Redaksi</button>
+                <div class="mt-3 pt-2.5 border-t border-slate-200/70 flex justify-end gap-2">
+                  <button type="button" onclick="openTemplateModal('${escapeHTML(tpl.id)}')" class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100">Edit Template</button>
                 </div>
               </div>
             `).join('')}
@@ -1901,15 +2716,27 @@
     }
 
     function openTemplateModal(id = '') {
-      const tpl = letterTemplates.find(t => t.id === id);
-      document.getElementById('tpl-id').value = tpl ? tpl.id : '';
-      document.getElementById('tpl-kode').value = tpl ? tpl.kode : '';
-      document.getElementById('tpl-nama').value = tpl ? tpl.nama : '';
-      document.getElementById('tpl-deskripsi').value = tpl ? tpl.deskripsi : '';
-      document.getElementById('tpl-isi').value = tpl ? tpl.isi : '';
       const modal = document.getElementById('template-modal');
+      if (id) {
+        const tpl = letterTemplates.find(t => String(t.id) === String(id));
+        if (!tpl) return;
+        document.getElementById('template-modal-title').textContent = 'Edit Format Jenis Surat';
+        document.getElementById('tpl-id').value = tpl.id;
+        document.getElementById('tpl-kode').value = tpl.kode;
+        document.getElementById('tpl-nama').value = tpl.nama;
+        document.getElementById('tpl-deskripsi').value = tpl.deskripsi;
+        document.getElementById('tpl-isi').value = tpl.isi;
+      } else {
+        document.getElementById('template-modal-title').textContent = 'Tambah Varian Jenis Surat';
+        document.getElementById('tpl-id').value = '';
+        document.getElementById('tpl-kode').value = '';
+        document.getElementById('tpl-nama').value = '';
+        document.getElementById('tpl-deskripsi').value = '';
+        document.getElementById('tpl-isi').value = DEFAULT_TEMPLATES[0].isi;
+      }
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
     }
 
     function closeTemplateModal() {
@@ -1920,394 +2747,135 @@
 
     function saveLetterTemplate(e) {
       e.preventDefault();
-      const id = document.getElementById('tpl-id').value;
-      const item = {
-        id: id || `tpl-${Date.now()}`,
-        kode: document.getElementById('tpl-kode').value.trim(),
-        nama: document.getElementById('tpl-nama').value.trim(),
-        deskripsi: document.getElementById('tpl-deskripsi').value.trim(),
-        isi: document.getElementById('tpl-isi').value
-      };
+      const id = document.getElementById('tpl-id').value.trim();
+      const kode = document.getElementById('tpl-kode').value.trim();
+      const nama = document.getElementById('tpl-nama').value.trim();
+      const deskripsi = document.getElementById('tpl-deskripsi').value.trim();
+      const isi = document.getElementById('tpl-isi').value.trim();
+
       if (id) {
-        const idx = letterTemplates.findIndex(t => t.id === id);
-        if (idx !== -1) letterTemplates[idx] = item;
+        const idx = letterTemplates.findIndex(t => String(t.id) === String(id));
+        if (idx !== -1) letterTemplates[idx] = { id, kode, nama, deskripsi, isi };
       } else {
-        letterTemplates.push(item);
+        letterTemplates.push({ id: 'tpl-' + Date.now(), kode, nama, deskripsi, isi });
       }
       saveAllDataToLocal();
       closeTemplateModal();
       renderTemplatesPage();
-      showToast('Format surat berhasil disimpan!', 'success');
+      showToast('Format surat disimpan.', 'success');
     }
 
-    function handleNewUserJabatanChange() {
-      const jabatan = document.getElementById('new-user-jabatan')?.value || '';
-      const rtBox = document.getElementById('new-user-rt-box');
-      if (rtBox) {
-        rtBox.classList.toggle('hidden', jabatan !== 'Ketua RT / Admin RT');
-      }
-    }
-
-    function addDeviceUserAccount(e) {
-      e.preventDefault();
-      const nama = document.getElementById('new-user-nama').value.trim();
-      const jabatan = document.getElementById('new-user-jabatan').value;
-      const username = document.getElementById('new-user-username').value.trim();
-      const password = document.getElementById('new-user-password').value.trim();
-
-      if (jabatan === 'Ketua RT / Admin RT') {
-        const rt = String(document.getElementById('new-user-rt').value || '01').padStart(2, '0');
-        const rw = String(document.getElementById('new-user-rw').value || '01').padStart(2, '0');
-        wilayahConfig.rts.push({ rt, rw, ketua: nama, username, password });
+    function handleNewUserJabatanChange(jabatanVal) {
+      const roleSelect = document.getElementById('new-user-role-type');
+      const rtBox = document.getElementById('new-user-rt-fields');
+      if (!roleSelect || !rtBox) return;
+      if (jabatanVal === 'Ketua RT / Admin RT') {
+        roleSelect.value = 'admin_rt';
+        rtBox.classList.remove('hidden');
+        rtBox.classList.add('grid');
       } else {
-        superAdmins.push({
-          id: `sa-${Date.now()}`,
-          username,
-          password,
-          nama,
-          jabatan
-        });
+        roleSelect.value = 'superadmin';
+        rtBox.classList.add('hidden');
+        rtBox.classList.remove('grid');
       }
-      saveAllDataToLocal();
-      renderPengaturanPage();
-      showToast(`Akun ${jabatan} (${username}) berhasil dibuat & disinkronkan!`, 'success');
-    }
-
-    function deleteSuperAdminAccount(id) {
-      if (superAdmins.length <= 1) {
-        showToast('Minimal harus tersisa satu akun Super Admin.', 'error');
-        return;
-      }
-      superAdmins = superAdmins.filter(sa => sa.id !== id);
-      saveAllDataToLocal();
-      renderPengaturanPage();
-      showToast('Akun Super Admin dihapus.', 'success');
-    }
-
-    function addOrUpdateWilayahRw(e) {
-      e.preventDefault();
-      const rw = String(document.getElementById('wilayah-rw-num').value || '').trim().padStart(2, '0');
-      const pengurus = String(document.getElementById('wilayah-rw-pengurus').value || '').trim();
-      if (!rw || rw === '00' || !pengurus) {
-        showToast('Isi nomor RW dan nama pengurus dari data penduduk.', 'error');
-        return;
-      }
-      if (!Array.isArray(wilayahConfig.rws)) wilayahConfig.rws = [];
-      const idx = wilayahConfig.rws.findIndex(item => String(item.rw).padStart(2, '0') === rw);
-      if (idx !== -1) {
-        wilayahConfig.rws[idx] = { rw, pengurus };
-      } else {
-        wilayahConfig.rws.push({ rw, pengurus });
-      }
-      wilayahConfig.rws.sort((a, b) => String(a.rw).localeCompare(String(b.rw)));
-      saveAllDataToLocal();
-      renderPengaturanPage();
-      showToast(`Data RW ${rw} (${pengurus}) berhasil disimpan & disinkronkan ke Spreadsheet!`, 'success');
-    }
-
-    function deleteWilayahRw(rw) {
-      wilayahConfig.rws = (wilayahConfig.rws || []).filter(item => String(item.rw).padStart(2, '0') !== String(rw).padStart(2, '0'));
-      saveAllDataToLocal();
-      renderPengaturanPage();
-      showToast(`Data RW ${rw} dihapus.`, 'success');
-    }
-
-    function addOrUpdateWilayahRt(e) {
-      e.preventDefault();
-      const rt = String(document.getElementById('wilayah-rt-num').value || '').trim().padStart(2, '0');
-      const rw = String(document.getElementById('wilayah-rt-rw').value || '').trim().padStart(2, '0');
-      const ketua = String(document.getElementById('wilayah-rt-ketua').value || '').trim();
-      const username = String(document.getElementById('wilayah-rt-user').value || `rt${rt}`).trim();
-      const password = String(document.getElementById('wilayah-rt-pass').value || `rt${rt}123`).trim();
-
-      if (!rt || rt === '00' || !rw || rw === '00' || !ketua) {
-        showToast('Lengkapi nomor RT, RW, dan nama Ketua RT dari data penduduk.', 'error');
-        return;
-      }
-      if (!Array.isArray(wilayahConfig.rts)) wilayahConfig.rts = [];
-      const idx = wilayahConfig.rts.findIndex(item => String(item.rt).padStart(2, '0') === rt);
-      const entry = { rt, rw, ketua, username, password };
-      if (idx !== -1) {
-        wilayahConfig.rts[idx] = entry;
-      } else {
-        wilayahConfig.rts.push(entry);
-      }
-      wilayahConfig.rts.sort((a, b) => String(a.rt).localeCompare(String(b.rt)));
-      saveAllDataToLocal();
-      renderPengaturanPage();
-      showToast(`Data RT ${rt}/RW ${rw} (${ketua}) berhasil disimpan & disinkronkan ke Spreadsheet!`, 'success');
-    }
-
-    function deleteWilayahRt(rt) {
-      wilayahConfig.rts = (wilayahConfig.rts || []).filter(item => String(item.rt).padStart(2, '0') !== String(rt).padStart(2, '0'));
-      saveAllDataToLocal();
-      renderPengaturanPage();
-      showToast(`Data RT ${rt} dihapus.`, 'success');
-    }
-
-    function autoFillWilayahRtDetails() {
-      const selectedNama = String(document.getElementById('wilayah-rt-ketua')?.value || '').trim();
-      if (!selectedNama) return;
-      const foundRes = residents.find(r => String(r.nama || '').trim().toLowerCase() === selectedNama.toLowerCase());
-      if (foundRes) {
-        const rtInp = document.getElementById('wilayah-rt-num');
-        const rwInp = document.getElementById('wilayah-rt-rw');
-        const userInp = document.getElementById('wilayah-rt-user');
-        const passInp = document.getElementById('wilayah-rt-pass');
-        const cleanRt = String(foundRes.rt || '').trim().padStart(2, '0');
-        const cleanRw = String(foundRes.rw || '').trim().padStart(2, '0');
-        if (rtInp && cleanRt && cleanRt !== '00') rtInp.value = cleanRt;
-        if (rwInp && cleanRw && cleanRw !== '00') rwInp.value = cleanRw;
-        if (userInp && !userInp.value && cleanRt && cleanRt !== '00') userInp.value = `rt${cleanRt}`;
-        if (passInp && !passInp.value && cleanRt && cleanRt !== '00') passInp.value = `rt${cleanRt}123`;
-      }
-    }
-
-    function autoFillWilayahRwDetails() {
-      const selectedNama = String(document.getElementById('wilayah-rw-pengurus')?.value || '').trim();
-      if (!selectedNama) return;
-      const foundRes = residents.find(r => String(r.nama || '').trim().toLowerCase() === selectedNama.toLowerCase());
-      if (foundRes) {
-        const rwInp = document.getElementById('wilayah-rw-num');
-        const cleanRw = String(foundRes.rw || '').trim().padStart(2, '0');
-        if (rwInp && cleanRw && cleanRw !== '00') rwInp.value = cleanRw;
-      }
-    }
-
-    function saveAppSettingsForm(e) {
-      e.preventDefault();
-      appSettings.dusun = document.getElementById('set-dusun').value.trim();
-      appSettings.desa = document.getElementById('set-desa').value.trim();
-      appSettings.kecamatan = document.getElementById('set-kecamatan').value.trim();
-      appSettings.kabupaten = document.getElementById('set-kabupaten').value.trim();
-      appSettings.alamat = document.getElementById('set-alamat').value.trim();
-      appSettings.logoUrl = document.getElementById('set-logo').value.trim();
-      appSettings.signerRole = document.getElementById('set-signer-role').value;
-      appSettings.kades = document.getElementById('set-signer-name').value.trim();
-      appSettings.signerTitle = appSettings.signerRole === 'Kepala Desa'
-        ? `Kepala Desa ${appSettings.desa}`
-        : `a.n. ${appSettings.signerRole}`;
-
-      saveAllDataToLocal();
-      applyBrandingSettings();
-      showToast('Identitas Dusun & KOP Surat berhasil disimpan!', 'success');
     }
 
     function renderPengaturanPage() {
       const container = document.getElementById('main-content');
-      const wilayahFromRes = getWilayahFromResidents();
-      const sortedResidents = [...residents].sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || '')));
+      const wilayahData = getWilayahFromResidents();
 
       container.innerHTML = `
-        <datalist id="residents-name-options-list">
-          ${sortedResidents.map(r => `<option value="${escapeHTML(r.nama)}">RT ${escapeHTML(r.rt)} / RW ${escapeHTML(r.rw)} • NIK ${escapeHTML(r.nik)}</option>`).join('')}
-        </datalist>
-
-        <div class="ui-card p-4 border border-slate-200/70">
-          <h3 class="text-sm font-bold text-slate-900 mb-3">Identitas Dusun, Desa & KOP Surat Resmi</h3>
-          <form onsubmit="saveAppSettingsForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Dusun</label>
-              <input type="text" id="set-dusun" value="${escapeHTML(appSettings.dusun)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+        <!-- IDENTITAS DUSUN & KOP SURAT -->
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+          <h3 class="text-sm font-extrabold text-slate-900 mb-3">Pengaturan Identitas Dusun & KOP Surat Resmi</h3>
+          <form onsubmit="saveAppBranding(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Dusun</label>
+                <input type="text" id="set-dusun" value="${escapeHTML(appSettings.dusun)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Desa</label>
+                <input type="text" id="set-desa" value="${escapeHTML(appSettings.desa)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Kecamatan</label>
+                <input type="text" id="set-kecamatan" value="${escapeHTML(appSettings.kecamatan)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Kabupaten</label>
+                <input type="text" id="set-kabupaten" value="${escapeHTML(appSettings.kabupaten)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
             </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Desa</label>
-              <input type="text" id="set-desa" value="${escapeHTML(appSettings.desa)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Pejabat Penandatangan</label>
+                <input type="text" id="set-signer-name" value="${escapeHTML(appSettings.kades)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Alamat Kantor Desa</label>
+                <input type="text" id="set-alamat" value="${escapeHTML(appSettings.alamat)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">URL Logo Kabupaten/Desa</label>
+                <input type="text" id="set-logo" value="${escapeHTML(appSettings.logoUrl)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
             </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Kecamatan</label>
-              <input type="text" id="set-kecamatan" value="${escapeHTML(appSettings.kecamatan)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Kabupaten</label>
-              <input type="text" id="set-kabupaten" value="${escapeHTML(appSettings.kabupaten)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Pilih Jabatan Penandatangan</label>
-              <select id="set-signer-role" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
-                ${jabatanUserOptions.filter(j => j !== 'Ketua RT / Admin RT').map(j => `<option value="${escapeHTML(j)}" ${appSettings.signerRole === j ? 'selected' : ''}>${escapeHTML(j)}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Pejabat Penandatangan</label>
-              <input type="text" id="set-signer-name" value="${escapeHTML(appSettings.kades)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Alamat Lengkap KOP Surat</label>
-              <input type="text" id="set-alamat" value="${escapeHTML(appSettings.alamat)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">URL Logo Kabupaten</label>
-              <input type="text" id="set-logo" value="${escapeHTML(appSettings.logoUrl)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div class="sm:col-span-3 flex justify-end">
-              <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Simpan Identitas & KOP Surat</button>
+            <div class="flex justify-end">
+              <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Simpan Identitas & KOP</button>
             </div>
           </form>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <!-- FORM PENGURUS RW -->
-          <div class="ui-card p-4 border border-slate-200/70">
-            <div class="flex items-center justify-between mb-3">
+        <!-- PEMBUATAN USER BERDASARKAN JABATAN -->
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+          <h3 class="text-sm font-extrabold text-slate-900">Pembuatan Akun User Perangkat & Jabatan</h3>
+          <p class="text-[11px] text-slate-500 mb-3">Pilih jabatan perangkat untuk menyesuaikan hak akses otomatis dan menyimpan ke Spreadsheet.</p>
+          <form onsubmit="createDeviceUserByJabatan(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
-                <h3 class="text-sm font-bold text-slate-900">Data Wilayah RW & Pengurus</h3>
-                <p class="text-[11px] text-slate-500">Nama pengurus diambil dari Data Penduduk & otomatis tersimpan ke sheet <code>WilayahRW</code>.</p>
-              </div>
-            </div>
-
-            <form onsubmit="addOrUpdateWilayahRw(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-3">
-              <div class="sm:col-span-3">
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">No. RW *</label>
-                <input type="text" id="wilayah-rw-num" list="rw-settings-datalist" required placeholder="01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-                <datalist id="rw-settings-datalist">
-                  ${wilayahFromRes.rws.map(rw => `<option value="${escapeHTML(rw)}"></option>`).join('')}
-                </datalist>
-              </div>
-              <div class="sm:col-span-6">
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Ketua / Pengurus RW *</label>
-                <input type="text" id="wilayah-rw-pengurus" list="residents-name-options-list" oninput="autoFillWilayahRwDetails()" required placeholder="Pilih/ketik nama warga..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-              </div>
-              <div class="sm:col-span-3 flex items-end">
-                <button type="submit" class="w-full h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan RW</button>
-              </div>
-            </form>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="text-slate-600">
-                    <th class="w-10 text-center">No</th>
-                    <th>RW</th>
-                    <th>Nama Pengurus RW</th>
-                    <th class="text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  ${(wilayahConfig.rws || []).map((item, idx) => `
-                    <tr>
-                      <td class="text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
-                      <td><span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold">RW ${escapeHTML(item.rw)}</span></td>
-                      <td class="font-semibold text-slate-900">${escapeHTML(item.pengurus)}</td>
-                      <td class="text-right">
-                        <button type="button" onclick="deleteWilayahRw('${escapeHTML(item.rw)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold">Hapus</button>
-                      </td>
-                    </tr>
-                  `).join('') || `<tr><td colspan="4" class="text-center text-slate-400 py-4 text-xs">Belum ada data RW.</td></tr>`}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- FORM PENGURUS RT -->
-          <div class="ui-card p-4 border border-slate-200/70">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h3 class="text-sm font-bold text-slate-900">Data Wilayah RT & Ketua RT</h3>
-                <p class="text-[11px] text-slate-500">Nama Ketua RT diambil dari Data Penduduk & otomatis tersimpan ke sheet <code>WilayahRT</code>.</p>
-              </div>
-            </div>
-
-            <form onsubmit="addOrUpdateWilayahRt(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-3">
-              <div class="sm:col-span-6">
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Ketua RT (Dari Penduduk) *</label>
-                <input type="text" id="wilayah-rt-ketua" list="residents-name-options-list" oninput="autoFillWilayahRtDetails()" required placeholder="Pilih/ketik nama warga..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-              </div>
-              <div class="sm:col-span-3">
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">No. RT *</label>
-                <input type="text" id="wilayah-rt-num" list="rt-settings-datalist" required placeholder="01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-                <datalist id="rt-settings-datalist">
-                  ${wilayahFromRes.rts.map(rt => `<option value="${escapeHTML(rt)}"></option>`).join('')}
-                </datalist>
-              </div>
-              <div class="sm:col-span-3">
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">No. RW *</label>
-                <input type="text" id="wilayah-rt-rw" list="rw-settings-datalist" required placeholder="01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-              </div>
-              <div class="sm:col-span-4">
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Username RT</label>
-                <input type="text" id="wilayah-rt-user" placeholder="rt01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-              </div>
-              <div class="sm:col-span-4">
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Password RT</label>
-                <input type="text" id="wilayah-rt-pass" placeholder="rt01123" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-              </div>
-              <div class="sm:col-span-4 flex items-end">
-                <button type="submit" class="w-full h-9 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">Simpan RT</button>
-              </div>
-            </form>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="text-slate-600">
-                    <th class="w-10 text-center">No</th>
-                    <th>RT / RW</th>
-                    <th>Ketua RT</th>
-                    <th>Login</th>
-                    <th class="text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  ${(wilayahConfig.rts || []).map((item, idx) => `
-                    <tr>
-                      <td class="text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
-                      <td><span class="px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 text-xs font-bold">RT ${escapeHTML(item.rt)} / RW ${escapeHTML(item.rw)}</span></td>
-                      <td class="font-semibold text-slate-900">${escapeHTML(item.ketua)}</td>
-                      <td class="font-mono text-[11px] text-slate-500">${escapeHTML(item.username || '-')}</td>
-                      <td class="text-right">
-                        <button type="button" onclick="deleteWilayahRt('${escapeHTML(item.rt)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold">Hapus</button>
-                      </td>
-                    </tr>
-                  `).join('') || `<tr><td colspan="5" class="text-center text-slate-400 py-4 text-xs">Belum ada data RT.</td></tr>`}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <div class="ui-card p-4 border border-slate-200/70">
-          <h3 class="text-sm font-bold text-slate-900 mb-3">Pembuatan Akun User Perangkat & Jabatan (Tersimpan ke Spreadsheet)</h3>
-          <form onsubmit="addDeviceUserAccount(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Lengkap</label>
-              <input type="text" id="new-user-nama" required placeholder="Nama Pejabat" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Jabatan</label>
-              <select id="new-user-jabatan" onchange="handleNewUserJabatanChange()" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
-                ${jabatanUserOptions.map(j => `<option value="${escapeHTML(j)}">${escapeHTML(j)}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Username Login</label>
-              <input type="text" id="new-user-username" required placeholder="kadus2 / kasi1" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Kata Sandi</label>
-              <input type="text" id="new-user-password" required placeholder="******" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div class="flex items-end">
-              <button type="submit" class="w-full h-9 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">+ Tambah User</button>
-            </div>
-            <div id="new-user-rt-box" class="hidden sm:col-span-5 grid grid-cols-2 gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nomor RT</label>
-                <input type="text" id="new-user-rt" placeholder="01" class="w-full px-3 bg-white border border-slate-200 rounded-xl" />
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Jabatan Perangkat *</label>
+                <select id="new-user-jabatan" onchange="handleNewUserJabatanChange(this.value)" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  ${jabatanUserOptions.map(j => `<option value="${escapeHTML(j)}">${escapeHTML(j)}</option>`).join('')}
+                </select>
+                <input type="hidden" id="new-user-role-type" value="superadmin" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nomor RW</label>
-                <input type="text" id="new-user-rw" placeholder="01" class="w-full px-3 bg-white border border-slate-200 rounded-xl" />
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Pejabat *</label>
+                <input type="text" id="new-user-nama" list="residents-names-list" required placeholder="Nama lengkap..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
               </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Username Login *</label>
+                <input type="text" id="new-user-username" required placeholder="Username..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Kata Sandi *</label>
+                <input type="text" id="new-user-password" required placeholder="Password..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+            </div>
+
+            <div id="new-user-rt-fields" class="hidden grid-cols-2 gap-3 p-3 rounded-xl bg-amber-50 border border-amber-200">
+              <div>
+                <label class="block text-[11px] font-bold text-amber-900 uppercase mb-1">Nomor RT</label>
+                <input type="text" id="new-user-rt" value="${escapeHTML(wilayahData.rts[0] || '01')}" class="w-full px-3 bg-white border border-amber-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-amber-900 uppercase mb-1">Nomor RW</label>
+                <input type="text" id="new-user-rw" value="${escapeHTML(wilayahData.rws[0] || '01')}" class="w-full px-3 bg-white border border-amber-200 rounded-xl" />
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">+ Tambah Akun User & Simpan ke Sheet</button>
             </div>
           </form>
 
-          <div class="overflow-x-auto">
+          <div class="mt-4 overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="text-slate-600">
+                <tr class="text-slate-600 uppercase">
                   <th class="w-10 text-center">No</th>
-                  <th>Nama Pejabat</th>
+                  <th>Nama Pengguna</th>
                   <th>Jabatan</th>
                   <th>Username</th>
                   <th class="text-right">Aksi</th>
@@ -2316,13 +2884,67 @@
               <tbody class="divide-y divide-slate-100">
                 ${superAdmins.map((sa, idx) => `
                   <tr>
-                    <td class="text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
-                    <td class="font-bold text-slate-900">${escapeHTML(sa.nama)}</td>
-                    <td><span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 text-xs font-semibold">${escapeHTML(sa.jabatan)}</span></td>
-                    <td class="font-mono text-xs">${escapeHTML(sa.username)}</td>
+                    <td class="text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="font-bold text-slate-900 text-xs">${escapeHTML(sa.nama)}</td>
+                    <td class="text-xs text-slate-700">${escapeHTML(sa.jabatan || '-')}</td>
+                    <td class="font-mono text-xs text-brand-700 font-bold">${escapeHTML(sa.username)}</td>
                     <td class="text-right">
-                      <button type="button" onclick="deleteSuperAdminAccount('${escapeHTML(sa.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold">Hapus</button>
+                      ${superAdmins.length > 1 ? `<button type="button" onclick="deleteSuperAdmin('${escapeHTML(sa.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button>` : '<span class="text-[10px] text-slate-400">Utama</span>'}
                     </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PENGATURAN WILAYAH RT & RW (NAMA DARI DATA PENDUDUK) -->
+        <datalist id="residents-names-list">
+          ${residents.map(r => `<option value="${escapeHTML(r.nama)}">NIK: ${escapeHTML(r.nik)} (RT ${escapeHTML(r.rt)}/RW ${escapeHTML(r.rw)})</option>`).join('')}
+        </datalist>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+            <h3 class="text-sm font-extrabold text-slate-900 mb-3">Data Wilayah RW & Pengurus</h3>
+            <form onsubmit="saveWilayahRw(event)" class="grid grid-cols-3 gap-2 mb-3">
+              <input type="text" id="cfg-rw-num" required placeholder="No RW (01)" class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+              <input type="text" id="cfg-rw-pengurus" list="residents-names-list" required placeholder="Nama Pengurus RW..." class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Simpan RW</button>
+            </form>
+            <table class="w-full text-left border-collapse">
+              <thead><tr><th class="w-10 text-center">No</th><th>RW</th><th>Nama Pengurus</th><th class="text-right">Aksi</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">
+                ${(wilayahConfig.rws || []).map((item, idx) => `
+                  <tr>
+                    <td class="text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="font-bold text-xs">RW ${escapeHTML(item.rw)}</td>
+                    <td class="text-xs">${escapeHTML(item.pengurus)}</td>
+                    <td class="text-right"><button type="button" onclick="deleteWilayahRw('${escapeHTML(item.rw)}')" class="text-rose-600 text-xs font-bold">Hapus</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+            <h3 class="text-sm font-extrabold text-slate-900 mb-3">Data Wilayah RT & Ketua RT</h3>
+            <form onsubmit="saveWilayahRt(event)" class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-3">
+              <input type="text" id="cfg-rt-num" required placeholder="RT (01)" class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+              <input type="text" id="cfg-rt-rw" required placeholder="RW (01)" class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+              <input type="text" id="cfg-rt-ketua" list="residents-names-list" required placeholder="Ketua RT" class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+              <input type="text" id="cfg-rt-user" required placeholder="User (rt01)" class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Simpan RT</button>
+            </form>
+            <table class="w-full text-left border-collapse">
+              <thead><tr><th class="w-10 text-center">No</th><th>RT/RW</th><th>Ketua RT</th><th>User</th><th class="text-right">Aksi</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">
+                ${(wilayahConfig.rts || []).map((item, idx) => `
+                  <tr>
+                    <td class="text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="font-bold text-xs">RT ${escapeHTML(item.rt)}/RW ${escapeHTML(item.rw)}</td>
+                    <td class="text-xs">${escapeHTML(item.ketua)}</td>
+                    <td class="font-mono text-xs">${escapeHTML(item.username)}</td>
+                    <td class="text-right"><button type="button" onclick="deleteWilayahRt('${escapeHTML(item.rt)}')" class="text-rose-600 text-xs font-bold">Hapus</button></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -2332,85 +2954,107 @@
       `;
     }
 
+    function saveAppBranding(e) {
+      e.preventDefault();
+      appSettings.dusun = document.getElementById('set-dusun').value.trim();
+      appSettings.desa = document.getElementById('set-desa').value.trim();
+      appSettings.kecamatan = document.getElementById('set-kecamatan').value.trim();
+      appSettings.kabupaten = document.getElementById('set-kabupaten').value.trim();
+      appSettings.kades = document.getElementById('set-signer-name').value.trim();
+      appSettings.alamat = document.getElementById('set-alamat').value.trim();
+      appSettings.logoUrl = document.getElementById('set-logo').value.trim() || DEFAULT_SETTINGS.logoUrl;
+      applyBrandingSettings();
+      saveAllDataToLocal();
+      showToast('Identitas & KOP surat berhasil disimpan.', 'success');
+    }
+
+    function createDeviceUserByJabatan(e) {
+      e.preventDefault();
+      const jabatan = document.getElementById('new-user-jabatan').value;
+      const roleType = document.getElementById('new-user-role-type').value;
+      const nama = document.getElementById('new-user-nama').value.trim();
+      const username = document.getElementById('new-user-username').value.trim();
+      const password = document.getElementById('new-user-password').value.trim();
+
+      if (roleType === 'admin_rt') {
+        const rt = String(document.getElementById('new-user-rt').value.trim()).padStart(2, '0');
+        const rw = String(document.getElementById('new-user-rw').value.trim()).padStart(2, '0');
+        wilayahConfig.rts = (wilayahConfig.rts || []).filter(r => r.rt !== rt);
+        wilayahConfig.rts.push({ rt, rw, ketua: nama, username, password });
+      } else {
+        superAdmins.push({
+          id: 'sa-' + Date.now(),
+          username,
+          password,
+          nama,
+          jabatan,
+          perangkat: jabatan
+        });
+      }
+      saveAllDataToLocal();
+      renderPengaturanPage();
+      if (window.lucide) lucide.createIcons();
+      showToast(`Akun ${jabatan} (${username}) berhasil dibuat & disinkronkan.`, 'success');
+    }
+
+    function deleteSuperAdmin(id) {
+      superAdmins = superAdmins.filter(s => String(s.id) !== String(id));
+      saveAllDataToLocal();
+      renderPengaturanPage();
+      if (window.lucide) lucide.createIcons();
+      showToast('Akun Super Admin dihapus.', 'info');
+    }
+
+    function saveWilayahRw(e) {
+      e.preventDefault();
+      const rw = String(document.getElementById('cfg-rw-num').value.trim()).padStart(2, '0');
+      const pengurus = document.getElementById('cfg-rw-pengurus').value.trim();
+      wilayahConfig.rws = (wilayahConfig.rws || []).filter(r => r.rw !== rw);
+      wilayahConfig.rws.push({ rw, pengurus });
+      saveAllDataToLocal();
+      renderPengaturanPage();
+      if (window.lucide) lucide.createIcons();
+      showToast(`Data RW ${rw} disimpan ke Spreadsheet.`, 'success');
+    }
+
+    function deleteWilayahRw(rw) {
+      wilayahConfig.rws = (wilayahConfig.rws || []).filter(r => r.rw !== rw);
+      saveAllDataToLocal();
+      renderPengaturanPage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function saveWilayahRt(e) {
+      e.preventDefault();
+      const rt = String(document.getElementById('cfg-rt-num').value.trim()).padStart(2, '0');
+      const rw = String(document.getElementById('cfg-rt-rw').value.trim()).padStart(2, '0');
+      const ketua = document.getElementById('cfg-rt-ketua').value.trim();
+      const username = document.getElementById('cfg-rt-user').value.trim();
+      wilayahConfig.rts = (wilayahConfig.rts || []).filter(r => r.rt !== rt);
+      wilayahConfig.rts.push({ rt, rw, ketua, username, password: username + '123' });
+      saveAllDataToLocal();
+      renderPengaturanPage();
+      if (window.lucide) lucide.createIcons();
+      showToast(`Data RT ${rt} disimpan ke Spreadsheet.`, 'success');
+    }
+
+    function deleteWilayahRt(rt) {
+      wilayahConfig.rts = (wilayahConfig.rts || []).filter(r => r.rt !== rt);
+      saveAllDataToLocal();
+      renderPengaturanPage();
+      if (window.lucide) lucide.createIcons();
+    }
+
     function renderAppScriptPage() {
       const container = document.getElementById('main-content');
       const shareUrl = `${window.location.origin}${window.location.pathname}?db=${encodeURIComponent(appScriptUrl)}`;
-      const appsScriptCode = `function doGet(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'pull';
-  if (action === 'pull') {
-    var configRows = getSheetRows(ss, 'Konfigurasi');
-    var configObj = configRows.length > 0 ? configRows[0] : {};
-    if (!configObj.spreadsheetUrl) {
-      configObj.spreadsheetUrl = ss.getUrl();
-      saveSheetRows(ss, 'Konfigurasi', [configObj]);
-    }
-    return ContentService.createTextOutput(JSON.stringify({
-      status: 'success',
-      config: configObj,
-      superAdmins: getSheetRows(ss, 'SuperAdmin'),
-      wilayahRw: getSheetRows(ss, 'WilayahRW'),
-      wilayahRt: getSheetRows(ss, 'WilayahRT'),
-      residents: getSheetRows(ss, 'Penduduk'),
-      templates: getSheetRows(ss, 'TemplateSurat'),
-      requests: getSheetRows(ss, 'PermohonanSurat'),
-      giatGroups: getSheetRows(ss, 'KelompokGiat')
-    })).setMimeType(ContentService.MimeType.JSON);
-  }
-}
-
-function doPost(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var payload = JSON.parse(e.postData.contents);
-  var configData = payload.config || {};
-  configData.spreadsheetUrl = ss.getUrl();
-  configData.updatedAt = new Date().toISOString();
-  saveSheetRows(ss, 'Konfigurasi', [configData]);
-
-  if (payload.superAdmins) saveSheetRows(ss, 'SuperAdmin', payload.superAdmins);
-  if (payload.wilayahRw) saveSheetRows(ss, 'WilayahRW', payload.wilayahRw);
-  if (payload.wilayahRt) saveSheetRows(ss, 'WilayahRT', payload.wilayahRt);
-  if (payload.residents) saveSheetRows(ss, 'Penduduk', payload.residents);
-  if (payload.templates) saveSheetRows(ss, 'TemplateSurat', payload.templates);
-  if (payload.requests) saveSheetRows(ss, 'PermohonanSurat', payload.requests);
-  if (payload.giatGroups) saveSheetRows(ss, 'KelompokGiat', payload.giatGroups);
-  return ContentService.createTextOutput(JSON.stringify({
-    status: 'saved',
-    spreadsheetUrl: ss.getUrl()
-  })).setMimeType(ContentService.MimeType.JSON);
-}
-
-function getSheetRows(ss, name) {
-  var sheet = ss.getSheetByName(name);
-  if (!sheet) return [];
-  var values = sheet.getDataRange().getValues();
-  if (values.length < 2) return [];
-  var headers = values[0];
-  return values.slice(1).map(function(row) {
-    var obj = {};
-    headers.forEach(function(h, i) { obj[h] = row[i]; });
-    return obj;
-  });
-}
-
-function saveSheetRows(ss, name, list) {
-  var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
-  sheet.clearContents();
-  if (!list || list.length === 0) return;
-  var headers = Object.keys(list[0]);
-  sheet.appendRow(headers);
-  list.forEach(function(item) {
-    sheet.appendRow(headers.map(function(h) {
-      var val = item[h];
-      return Array.isArray(val) ? val.join(', ') : val;
-    }));
-  });
-}`;
-
       container.innerHTML = `
-        <div class="ui-card p-4 border border-slate-200/70 space-y-3">
-          <h3 class="text-sm font-bold text-slate-900">Koneksi Database Google Spreadsheet & Apps Script</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70 space-y-4">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Koneksi Google Spreadsheet & Apps Script</h3>
+            <p class="text-[11px] text-slate-500">Sinkronisasi otomatis dua arah antara aplikasi dan Google Spreadsheet.</p>
+          </div>
+          <div class="space-y-3">
             <div>
               <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">URL Web App Google Apps Script (/exec)</label>
               <input type="text" id="appscript-url-input" value="${escapeHTML(appScriptUrl)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs" />
@@ -2419,74 +3063,22 @@ function saveSheetRows(ss, name, list) {
               <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">URL Google Spreadsheet</label>
               <input type="text" id="spreadsheet-url-input" value="${escapeHTML(spreadsheetUrl)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs" />
             </div>
-          </div>
-
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="saveDatabaseUrlsAndSync()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan & Sinkronkan Sekarang</button>
-            <button type="button" onclick="pullFromGoogleAppScript(false)" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">Baca Data Terbaru dari Spreadsheet</button>
-            ${spreadsheetUrl ? `<a href="${escapeHTML(spreadsheetUrl)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5">Buka File Spreadsheet</a>` : ''}
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="saveAndPushDatabaseSettings()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">Simpan & Sinkronkan Sekarang</button>
+              <button type="button" onclick="pullFromGoogleAppScript(false)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Baca Data Terbaru dari Spreadsheet</button>
+              ${spreadsheetUrl ? `<a href="${escapeHTML(spreadsheetUrl)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Buka File Spreadsheet</a>` : ''}
+            </div>
           </div>
 
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Tautan Akses Cepat Perangkat Lain</label>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Tautan Akses Cepat Perangkat Lain (Otomatis Terhubung DB)</label>
             <div class="flex gap-2">
-              <input type="text" id="share-db-link-input" readonly value="${escapeHTML(shareUrl)}" class="flex-1 px-3 bg-white border border-slate-200 rounded-xl text-xs font-mono" />
+              <input type="text" id="share-db-link-input" readonly value="${escapeHTML(shareUrl)}" class="flex-1 px-3 bg-white border border-slate-200 rounded-xl font-mono text-xs" />
               <button type="button" onclick="copyShareDbLink()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Salin Link</button>
             </div>
           </div>
-
-          <div class="p-3 rounded-xl bg-slate-900 text-slate-100 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-emerald-400">Kode Google Apps Script (Kode.gs — Otomatis Membuat Sheet WilayahRW, WilayahRT, dll.)</span>
-              <button type="button" onclick="copyAppsScriptCode()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Salin Kode.gs</button>
-            </div>
-            <textarea id="appscript-code-box" readonly rows="8" class="w-full p-2.5 rounded-xl bg-slate-950 text-emerald-300 font-mono text-[11px] border border-slate-800">${escapeHTML(appsScriptCode)}</textarea>
-          </div>
         </div>
       `;
-    }
-
-    function copyAppsScriptCode() {
-      const box = document.getElementById('appscript-code-box');
-      if (!box) return;
-      box.select();
-      document.execCommand('copy');
-      showToast('Kode Google Apps Script (Kode.gs) berhasil disalin!', 'success');
-    }
-
-    async function saveDatabaseUrlsAndSync() {
-      const aUrl = document.getElementById('appscript-url-input')?.value.trim();
-      const sUrl = document.getElementById('spreadsheet-url-input')?.value.trim();
-      if (aUrl) {
-        appScriptUrl = aUrl;
-        localStorage.setItem(STORAGE_KEYS.APPSCRIPT_URL, appScriptUrl);
-      }
-      if (sUrl) {
-        spreadsheetUrl = sUrl;
-        localStorage.setItem(STORAGE_KEYS.SPREADSHEET_URL, spreadsheetUrl);
-      }
-      await autoScanAndSyncDatabase(false);
-    }
-
-    function startPeriodicDatabaseScan() {
-      if (periodicDbScanTimer) clearInterval(periodicDbScanTimer);
-      periodicDbScanTimer = setInterval(() => {
-        if (appScriptUrl || spreadsheetUrl) {
-          readLatestFromDatabase(true);
-        }
-      }, 30000);
-
-      try {
-        if (!backgroundTickerWorker && window.Worker && window.Blob) {
-          const workerBlob = new Blob([`setInterval(() => postMessage('tick'), 30000);`], { type: 'application/javascript' });
-          backgroundTickerWorker = new Worker(URL.createObjectURL(workerBlob));
-          backgroundTickerWorker.onmessage = () => {
-            if (document.hidden && (appScriptUrl || spreadsheetUrl)) {
-              readLatestFromDatabase(true);
-            }
-          };
-        }
-      } catch (e) {}
     }
 
     function copyShareDbLink() {
@@ -2494,213 +3086,45 @@ function saveSheetRows(ss, name, list) {
       if (!inp) return;
       inp.select();
       document.execCommand('copy');
-      showToast('Tautan akses otomatis terhubung database berhasil disalin!', 'success');
+      showToast('Tautan akses perangkat lain berhasil disalin.', 'success');
     }
 
-    async function pullKonfigurasiBySpreadsheetUrl() {
-      const rawSsUrl = document.getElementById('spreadsheet-url-input')?.value.trim() || spreadsheetUrl;
-      const match = rawSsUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-      if (!match) return;
-
-      const sheetId = match[1];
-      spreadsheetUrl = rawSsUrl;
+    async function saveAndPushDatabaseSettings() {
+      appScriptUrl = document.getElementById('appscript-url-input').value.trim();
+      spreadsheetUrl = document.getElementById('spreadsheet-url-input').value.trim();
+      localStorage.setItem(STORAGE_KEYS.APPSCRIPT_URL, appScriptUrl);
       localStorage.setItem(STORAGE_KEYS.SPREADSHEET_URL, spreadsheetUrl);
-
-      try {
-        const gvizUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&sheet=Konfigurasi`;
-        const response = await fetch(gvizUrl);
-        const text = await response.text();
-        const jsonStr = text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1);
-        const parsed = JSON.parse(jsonStr);
-
-        const cols = (parsed.table.cols || []).map(c => (c.label || '').trim());
-        const firstRow = (parsed.table.rows && parsed.table.rows[0]) ? parsed.table.rows[0].c : [];
-        const configObj = {};
-        cols.forEach((colName, idx) => {
-          if (colName && firstRow[idx] && firstRow[idx].v !== null) {
-            configObj[colName] = String(firstRow[idx].v).trim();
-          }
-        });
-
-        if (configObj.appScriptUrl) {
-          appScriptUrl = configObj.appScriptUrl;
-          localStorage.setItem(STORAGE_KEYS.APPSCRIPT_URL, appScriptUrl);
-        }
-        if (configObj.spreadsheetUrl) {
-          spreadsheetUrl = configObj.spreadsheetUrl;
-          localStorage.setItem(STORAGE_KEYS.SPREADSHEET_URL, spreadsheetUrl);
-        }
-      } catch (err) {}
+      await pushToGoogleAppScript(false);
     }
 
-    async function pullFromGoogleAppScript(silent = false) {
-      if (!appScriptUrl) {
-        if (!silent) showToast('Silakan masukkan URL Web App Google Apps Script terlebih dahulu.', 'info');
-        return;
-      }
-      if (silent && (isLocalPushing || (Date.now() - lastLocalMutationAt) < 4000)) {
-        return;
-      }
-      const pullStartedAt = Date.now();
-      try {
-        const sep = appScriptUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${appScriptUrl}${sep}action=pull`);
-        const data = await res.json();
-        if (silent && (isLocalPushing || lastLocalMutationAt > pullStartedAt)) {
-          return;
-        }
-        if (data && data.status === 'success') {
-          if (data.config) {
-            if (data.config.appScriptUrl) {
-              appScriptUrl = String(data.config.appScriptUrl).trim();
-              localStorage.setItem(STORAGE_KEYS.APPSCRIPT_URL, appScriptUrl);
-            }
-            if (data.config.spreadsheetUrl) {
-              spreadsheetUrl = String(data.config.spreadsheetUrl).trim();
-              localStorage.setItem(STORAGE_KEYS.SPREADSHEET_URL, spreadsheetUrl);
-            }
-            if (data.config.dusun) appSettings.dusun = String(data.config.dusun).trim();
-            if (data.config.desa) appSettings.desa = String(data.config.desa).trim();
-            if (data.config.kecamatan) appSettings.kecamatan = String(data.config.kecamatan).trim();
-            if (data.config.kabupaten) appSettings.kabupaten = String(data.config.kabupaten).trim();
-            if (data.config.kadus) appSettings.kadus = String(data.config.kadus).trim();
-            if (data.config.kades) appSettings.kades = String(data.config.kades).trim();
-            if (data.config.signerTitle) appSettings.signerTitle = String(data.config.signerTitle).trim();
-            if (data.config.alamat) appSettings.alamat = String(data.config.alamat).trim();
-            if (data.config.logoUrl) appSettings.logoUrl = String(data.config.logoUrl).trim();
-            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(appSettings));
-            applyBrandingSettings();
-          }
-          if (Array.isArray(data.superAdmins) && data.superAdmins.length > 0) {
-            superAdmins = data.superAdmins.map((sa, idx) => ({
-              id: String(sa.id || `sa-${idx + 1}`),
-              username: String(sa.username || '').trim(),
-              password: String(sa.password || '').trim(),
-              nama: String(sa.nama || 'Super Admin').trim(),
-              jabatan: String(sa.jabatan || 'Super Administrator').trim()
-            })).filter(sa => sa.username && sa.password);
-            if (superAdmins.length > 0) {
-              localStorage.setItem(STORAGE_KEYS.SUPERADMINS, JSON.stringify(superAdmins));
-            }
-          }
-          if (Array.isArray(data.wilayahRw) && data.wilayahRw.length > 0) {
-            wilayahConfig.rws = data.wilayahRw.map(item => ({
-              rw: String(item.rw || '').trim().padStart(2, '0'),
-              pengurus: String(item.pengurus || '-').trim()
-            })).filter(item => item.rw && item.rw !== '00');
-            localStorage.setItem(STORAGE_KEYS.WILAYAH, JSON.stringify(wilayahConfig));
-          }
-          if (Array.isArray(data.wilayahRt) && data.wilayahRt.length > 0) {
-            wilayahConfig.rts = data.wilayahRt.map(item => ({
-              rt: String(item.rt || '').trim().padStart(2, '0'),
-              rw: String(item.rw || '').trim().padStart(2, '0'),
-              ketua: String(item.ketua || '-').trim(),
-              username: String(item.username || '').trim(),
-              password: String(item.password || '').trim()
-            })).filter(item => item.rt && item.rt !== '00');
-            localStorage.setItem(STORAGE_KEYS.WILAYAH, JSON.stringify(wilayahConfig));
-          }
-          if (Array.isArray(data.residents)) {
-            if (data.residents.length > 0 || !silent) {
-              residents = deduplicateById(data.residents.map(r => ({
-                ...r,
-                nik: String(r.nik || ''),
-                kk: String(r.kk || ''),
-                pin: String(r.pin || ''),
-                tglLahir: formatCleanIsoDateOnly(r.tglLahir),
-                rt: String(r.rt || '').padStart(2, '0'),
-                rw: String(r.rw || '').padStart(2, '0'),
-                bantuan: typeof r.bantuan === 'string' && r.bantuan.trim()
-                  ? r.bantuan.split(',').map(s => s.trim()).filter(Boolean)
-                  : (Array.isArray(r.bantuan) ? r.bantuan : [])
-              })), 'nik');
-              localStorage.setItem(STORAGE_KEYS.RESIDENTS, JSON.stringify(residents));
-            }
-          }
-          if (Array.isArray(data.templates) && data.templates.length > 0) {
-            letterTemplates = deduplicateById(data.templates, 'id');
-            localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(letterTemplates));
-          }
-          if (Array.isArray(data.requests)) {
-            if (data.requests.length > 0 || !silent) {
-              letterRequests = deduplicateById(data.requests.map(req => ({
-                ...req,
-                tanggal: formatCleanDate(req.tanggal),
-                nik: String(req.nik || ''),
-                rt: String(req.rt || '').padStart(2, '0'),
-                rw: String(req.rw || '').padStart(2, '0')
-              })), 'id');
-              localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(letterRequests));
-            }
-          }
-          if (Array.isArray(data.giatGroups)) {
-            if (data.giatGroups.length > 0 || !silent) {
-              giatGroups = deduplicateById(data.giatGroups.map(g => ({
-                ...g,
-                anggotaNiks: typeof g.anggotaNiks === 'string' && g.anggotaNiks.trim()
-                  ? g.anggotaNiks.split(',').map(s => s.trim()).filter(Boolean)
-                  : (Array.isArray(g.anggotaNiks) ? g.anggotaNiks : [])
-              })), 'id');
-              localStorage.setItem(STORAGE_KEYS.GIAT_GROUPS, JSON.stringify(giatGroups));
-            }
-          }
-          const currentSnapshotHash = JSON.stringify({
-            residents,
-            letterRequests,
-            letterTemplates,
-            giatGroups,
-            appSettings,
-            wilayahConfig
-          });
-          const hasDataChanged = currentSnapshotHash !== lastPulledSnapshotHash;
-          lastPulledSnapshotHash = currentSnapshotHash;
-
-          updateNotificationBadges();
-          refreshViewSafelyAfterSync(hasDataChanged);
-          if (!silent) showToast('Konfigurasi & data terbaru berhasil dibaca dari Spreadsheet!', 'success');
-        }
-      } catch (err) {
-        if (!silent) showToast('Gagal membaca data dari Spreadsheet. Periksa izin akses Web App (Anyone).', 'error');
-      }
+    async function syncWithAppScript() {
+      await pushToGoogleAppScript(false);
+      await pullFromGoogleAppScript(true);
     }
 
-    async function pushToGoogleAppScript(silent = false) {
-      if (!appScriptUrl) return;
-      const cleanResidents = deduplicateById(residents, 'nik');
-      const cleanRequests = deduplicateById(letterRequests, 'id');
-      const cleanTemplates = deduplicateById(letterTemplates, 'id');
-      const cleanGiat = deduplicateById(giatGroups, 'id');
-      const cleanSuperAdmins = deduplicateById(superAdmins, 'id');
-      const cleanWilayahRw = deduplicateById(wilayahConfig.rws || [], 'rw');
-      const cleanWilayahRt = deduplicateById(wilayahConfig.rts || [], 'rt');
-
-      const bodyObject = {
+    async function pushToGoogleAppScript(silent = true) {
+      if (!appScriptUrl || isDatabaseSyncing) return;
+      const payload = {
         config: {
+          ...appSettings,
           appScriptUrl,
-          spreadsheetUrl,
-          dusun: appSettings.dusun,
-          desa: appSettings.desa,
-          kecamatan: appSettings.kecamatan,
-          kabupaten: appSettings.kabupaten,
-          kadus: appSettings.kadus,
-          kades: appSettings.kades,
-          signerTitle: appSettings.signerTitle,
-          alamat: appSettings.alamat,
-          logoUrl: appSettings.logoUrl
+          spreadsheetUrl
         },
-        superAdmins: cleanSuperAdmins,
-        wilayahRw: cleanWilayahRw,
-        wilayahRt: cleanWilayahRt,
-        residents: cleanResidents,
-        templates: cleanTemplates,
-        requests: cleanRequests,
-        giatGroups: cleanGiat
+        superAdmins,
+        residents,
+        templates: letterTemplates,
+        requests: letterRequests,
+        giatGroups,
+        wilayahRws: wilayahConfig.rws || [],
+        wilayahRts: wilayahConfig.rts || []
       };
 
-      const payloadHash = JSON.stringify(bodyObject);
-      if (silent && payloadHash === lastSyncedPayloadHash) {
-        return;
-      }
+      const payloadHash = JSON.stringify(payload);
+      if (silent && payloadHash === lastSyncedPayloadHash) return;
+
+      isDatabaseSyncing = true;
+      const statusLabel = document.getElementById('sync-status-label');
+      if (statusLabel) statusLabel.textContent = 'Menyimpan...';
 
       try {
         await fetch(appScriptUrl, {
@@ -2710,115 +3134,143 @@ function saveSheetRows(ss, name, list) {
           body: payloadHash
         });
         lastSyncedPayloadHash = payloadHash;
-        if (!silent) showToast('Link database & data berhasil disimpan ke Spreadsheet!', 'success');
-      } catch (err) {
-        if (!silent) showToast('Gagal terhubung ke URL Apps Script.', 'error');
-      }
-    }
-
-    async function syncWithAppScript() {
-      await autoScanAndSyncDatabase(false);
-    }
-
-    async function readLatestFromDatabase(silent = true) {
-      if (isDatabaseSyncing || isLocalPushing) return;
-      if (silent && (Date.now() - lastLocalMutationAt) < 4000) return;
-      if (!appScriptUrl && !spreadsheetUrl) return;
-
-      isDatabaseSyncing = true;
-      const syncLabel = document.getElementById('sync-status-label');
-      const syncDot = document.getElementById('sync-indicator-dot');
-      const loginSyncBadge = document.getElementById('login-db-sync-badge');
-      if (syncLabel) syncLabel.textContent = 'Membaca DB...';
-      if (loginSyncBadge) loginSyncBadge.textContent = 'Memuat Data Desa...';
-      if (syncDot) syncDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping shrink-0';
-
-      try {
-        if (!appScriptUrl && spreadsheetUrl) {
-          await pullKonfigurasiBySpreadsheetUrl();
-        }
-        if (appScriptUrl) {
-          await pullFromGoogleAppScript(true);
-        }
-        if (syncLabel) syncLabel.textContent = appScriptUrl ? 'Terhubung DB Cloud' : 'Database Lokal';
-        if (loginSyncBadge) loginSyncBadge.textContent = appScriptUrl ? 'Database Terhubung' : 'Google Sheets Ready';
-        if (syncDot) syncDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0';
-        if (!silent) showToast('Data terbaru berhasil dibaca dari database Spreadsheet!', 'success');
-      } catch (err) {
-        if (syncLabel) syncLabel.textContent = 'Gagal Baca DB';
-        if (syncDot) syncDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0';
+        if (statusLabel) statusLabel.textContent = 'Tersinkron Cloud';
+        if (!silent) showToast('Data berhasil dikirim ke Google Spreadsheet.', 'success');
+      } catch (e) {
+        if (statusLabel) statusLabel.textContent = 'Mode Lokal';
+        if (!silent) showToast('Gagal mengirim ke Apps Script. Periksa URL Web App.', 'error');
       } finally {
         isDatabaseSyncing = false;
       }
     }
 
-    async function autoScanAndSyncDatabase(silent = true) {
-      if (isDatabaseSyncing) return;
-      if (!appScriptUrl && !spreadsheetUrl) {
-        if (!silent) showToast('Silakan masukkan URL Web App Google Apps Script atau URL Spreadsheet terlebih dahulu.', 'info');
-        return;
-      }
+    async function pullFromGoogleAppScript(silent = true) {
+      if (!appScriptUrl || isDatabaseSyncing || isLocalPushing) return;
+      if (Date.now() - lastLocalMutationAt < 4000) return;
 
       isDatabaseSyncing = true;
-      const syncLabel = document.getElementById('sync-status-label');
-      const syncDot = document.getElementById('sync-indicator-dot');
-      if (syncLabel) syncLabel.textContent = 'Memindai DB...';
-      if (syncDot) syncDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping shrink-0';
+      const statusLabel = document.getElementById('sync-status-label');
+      if (statusLabel) statusLabel.textContent = 'Memindai DB...';
 
       try {
-        if (!appScriptUrl && spreadsheetUrl) {
-          await pullKonfigurasiBySpreadsheetUrl();
-        }
-        if (appScriptUrl) {
-          await pushToGoogleAppScript(true);
-          await pullFromGoogleAppScript(true);
-        }
+        const res = await fetch(`${appScriptUrl}?action=pull&t=${Date.now()}`);
+        const data = await res.json();
+        if (data && data.status === 'success') {
+          const snapshotHash = JSON.stringify({
+            residents: data.residents,
+            requests: data.requests,
+            superAdmins: data.superAdmins,
+            templates: data.templates,
+            wilayahRts: data.wilayahRts,
+            wilayahRws: data.wilayahRws
+          });
 
-        if (syncLabel) syncLabel.textContent = appScriptUrl ? 'Tersinkron Otomatis' : 'Database Lokal';
-        if (syncDot) syncDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0';
-        if (!silent) showToast('Scan & sinkronisasi cepat database selesai!', 'success');
-      } catch (err) {
-        if (syncLabel) syncLabel.textContent = 'Gagal Scan DB';
-        if (syncDot) syncDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0';
-        if (!silent) showToast('Gagal memindai database. Periksa koneksi internet atau URL Apps Script.', 'error');
+          const hasChanged = snapshotHash !== lastPulledSnapshotHash;
+          lastPulledSnapshotHash = snapshotHash;
+
+          if (Array.isArray(data.residents) && data.residents.length > 0) {
+            residents = deduplicateById(data.residents.map(r => ({
+              ...r,
+              nik: String(r.nik || '').replace(/^'/, '').trim(),
+              kk: String(r.kk || '').replace(/^'/, '').trim(),
+              pin: String(r.pin || '').replace(/^'/, '').trim(),
+              rt: String(r.rt || '').replace(/^'/, '').trim().padStart(2, '0'),
+              rw: String(r.rw || '').replace(/^'/, '').trim().padStart(2, '0'),
+              tglLahir: formatCleanIsoDateOnly(r.tglLahir),
+              bantuan: Array.isArray(r.bantuan) ? r.bantuan : (r.bantuan ? String(r.bantuan).split(',').map(s => s.trim()).filter(Boolean) : [])
+            })));
+            localStorage.setItem(STORAGE_KEYS.RESIDENTS, JSON.stringify(residents));
+          }
+
+          if (Array.isArray(data.requests)) {
+            letterRequests = deduplicateById(data.requests.map(req => ({
+              ...req,
+              tanggal: formatCleanDate(req.tanggal),
+              nik: String(req.nik || '').replace(/^'/, '').trim(),
+              rt: String(req.rt || '').replace(/^'/, '').trim().padStart(2, '0'),
+              rw: String(req.rw || '').replace(/^'/, '').trim().padStart(2, '0')
+            })));
+            localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(letterRequests));
+          }
+
+          if (Array.isArray(data.superAdmins) && data.superAdmins.length > 0) {
+            superAdmins = deduplicateById(data.superAdmins);
+            localStorage.setItem(STORAGE_KEYS.SUPERADMINS, JSON.stringify(superAdmins));
+          }
+
+          if (Array.isArray(data.templates) && data.templates.length > 0) {
+            letterTemplates = deduplicateById(data.templates);
+            localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(letterTemplates));
+          }
+
+          if (Array.isArray(data.wilayahRts) && data.wilayahRts.length > 0) {
+            wilayahConfig.rts = data.wilayahRts.map(item => ({
+              ...item,
+              rt: String(item.rt || '').replace(/^'/, '').trim().padStart(2, '0'),
+              rw: String(item.rw || '').replace(/^'/, '').trim().padStart(2, '0')
+            }));
+          }
+
+          if (Array.isArray(data.wilayahRws) && data.wilayahRws.length > 0) {
+            wilayahConfig.rws = data.wilayahRws.map(item => ({
+              ...item,
+              rw: String(item.rw || '').replace(/^'/, '').trim().padStart(2, '0')
+            }));
+          }
+          localStorage.setItem(STORAGE_KEYS.WILAYAH, JSON.stringify(wilayahConfig));
+
+          if (statusLabel) statusLabel.textContent = 'Tersinkron Cloud';
+          updateNotificationBadges();
+          refreshViewSafelyAfterSync(hasChanged);
+          if (!silent) showToast('Data terbaru berhasil dimuat dari Spreadsheet.', 'success');
+        }
+      } catch (e) {
+        if (statusLabel) statusLabel.textContent = 'Mode Lokal';
+        if (!silent) showToast('Gagal menarik data dari Spreadsheet.', 'error');
       } finally {
         isDatabaseSyncing = false;
       }
     }
 
-    window.addEventListener('DOMContentLoaded', async () => {
-      ['click', 'touchstart', 'keydown'].forEach(evt => {
-        document.addEventListener(evt, unlockAudioContext, { passive: true });
-      });
+    function startBackgroundDbSyncWorker() {
+      try {
+        const workerCode = `
+          setInterval(() => {
+            postMessage('tick');
+          }, 30000);
+        `;
+        const blob = new Blob([workerCode], { type: 'application/javascript' });
+        backgroundTickerWorker = new Worker(URL.createObjectURL(blob));
+        backgroundTickerWorker.onmessage = () => {
+          pullFromGoogleAppScript(true);
+        };
+      } catch (e) {
+        periodicDbScanTimer = setInterval(() => {
+          pullFromGoogleAppScript(true);
+        }, 30000);
+      }
+    }
 
+    window.addEventListener('DOMContentLoaded', () => {
       loadAppData();
       applyBrandingSettings();
+      switchLoginTab('warga');
       startLoginServiceSlider();
-
-      if (appScriptUrl || spreadsheetUrl) {
-        await readLatestFromDatabase(true);
-      }
-      startPeriodicDatabaseScan();
-
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && (appScriptUrl || spreadsheetUrl)) {
-          readLatestFromDatabase(true);
-        }
-      });
+      startBackgroundDbSyncWorker();
 
       const savedSession = sessionStorage.getItem(STORAGE_KEYS.SESSION);
       if (savedSession) {
         try {
           currentUser = JSON.parse(savedSession);
-          if (currentUser) {
+          if (currentUser && currentUser.role) {
             enterApplication();
-            return;
           }
-        } catch (e) {
-          sessionStorage.removeItem(STORAGE_KEYS.SESSION);
-        }
+        } catch (e) {}
       }
 
+      if (appScriptUrl) {
+        pullFromGoogleAppScript(true);
+      }
       if (window.lucide) lucide.createIcons();
     });
   </script>
