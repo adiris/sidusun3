@@ -3387,27 +3387,47 @@ function saveSheetRows(ss, name, list) {
           </div>
 
           <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
-            <h3 class="text-sm font-extrabold text-slate-900 mb-3">Data Wilayah RT & Ketua RT</h3>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Data Wilayah RT & Ketua RT</h3>
+                <p class="text-[11px] text-slate-500">Pilih nomor RT (01–50) dari dropdown dan gulir tabel untuk melihat seluruh wilayah.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold shrink-0">${(wilayahConfig.rts || []).length} / 50 RT</span>
+            </div>
             <form onsubmit="saveWilayahRt(event)" class="grid grid-cols-2 sm:grid-cols-6 gap-2 mb-3">
-              <input type="text" id="cfg-rt-num" required placeholder="RT (01)" class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
-              <input type="text" id="cfg-rt-rw" required placeholder="RW (01)" class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+              <select id="cfg-rt-num" required class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+                ${Array.from({ length: 50 }, (_, i) => {
+                  const numStr = String(i + 1).padStart(2, '0');
+                  return `<option value="${numStr}">RT ${numStr}</option>`;
+                }).join('')}
+              </select>
+              <select id="cfg-rt-rw" required class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+                ${Array.from({ length: 20 }, (_, i) => {
+                  const rwStr = String(i + 1).padStart(2, '0');
+                  return `<option value="${rwStr}">RW ${rwStr}</option>`;
+                }).join('')}
+              </select>
               <input type="text" id="cfg-rt-ketua" list="residents-names-list" required placeholder="Ketua RT" class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
               <input type="text" id="cfg-rt-user" required placeholder="User (rt01)" class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
               <input type="text" id="cfg-rt-pass" required placeholder="Password RT" class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
-              <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Simpan RT</button>
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan RT</button>
             </form>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto max-h-[340px] overflow-y-auto rounded-xl border border-slate-100">
               <table class="w-full text-left border-collapse">
-                <thead><tr><th class="w-10 text-center">No</th><th>RT/RW</th><th>Ketua RT</th><th>User</th><th>Password</th><th class="text-right">Aksi</th></tr></thead>
-                <tbody class="divide-y divide-slate-100">
-                  ${(wilayahConfig.rts || []).map((item, idx) => `
-                    <tr>
+                <thead class="sticky top-0 z-10 shadow-2xs">
+                  <tr><th class="w-10 text-center">No</th><th>RT/RW</th><th>Ketua RT</th><th>User</th><th>Password</th><th class="text-right">Aksi</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white">
+                  ${(wilayahConfig.rts || []).length === 0 ? `
+                    <tr><td colspan="6" class="text-center py-6 text-xs text-slate-400">Belum ada data wilayah RT terdaftar.</td></tr>
+                  ` : [...(wilayahConfig.rts || [])].sort((a, b) => String(a.rt).localeCompare(String(b.rt))).map((item, idx) => `
+                    <tr class="hover:bg-slate-50/80">
                       <td class="text-center font-bold text-slate-500">${idx + 1}</td>
-                      <td class="font-bold text-xs">RT ${escapeHTML(item.rt)}/RW ${escapeHTML(item.rw)}</td>
+                      <td class="font-bold text-xs whitespace-nowrap">RT ${escapeHTML(item.rt)}/RW ${escapeHTML(item.rw)}</td>
                       <td class="text-xs">${escapeHTML(item.ketua)}</td>
                       <td class="font-mono text-xs">${escapeHTML(item.username)}</td>
                       <td class="font-mono text-xs text-slate-600">${escapeHTML(item.password || '-')}</td>
-                      <td class="text-right"><button type="button" onclick="deleteWilayahRt('${escapeHTML(item.rt)}')" class="text-rose-600 text-xs font-bold">Hapus</button></td>
+                      <td class="text-right whitespace-nowrap"><button type="button" onclick="deleteWilayahRt('${escapeHTML(item.rt)}')" class="text-rose-600 hover:text-rose-800 text-xs font-bold">Hapus</button></td>
                     </tr>
                   `).join('')}
                 </tbody>
