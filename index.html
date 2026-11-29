@@ -2951,7 +2951,72 @@
             </table>
           </div>
         </div>
+
+        <!-- PENGATURAN JENIS PROGRAM BANTUAN SOSIAL -->
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Pengaturan Jenis Program Bantuan Sosial</h3>
+              <p class="text-[11px] text-slate-500">Tambahkan atau hapus jenis bantuan sosial yang akan muncul pada pilihan menu Penerima Bantuan.</p>
+            </div>
+          </div>
+          <form onsubmit="addBantuanTypeFromSettings(event)" class="flex flex-col sm:flex-row gap-2 mb-3">
+            <input type="text" id="cfg-bantuan-nama" required placeholder="Contoh: BLT Dana Desa / PKH / Bantuan Lansia / Sembako..." class="flex-1 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shrink-0">+ Tambah Jenis Bantuan</button>
+          </form>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-slate-600 uppercase">
+                  <th class="w-10 text-center">No</th>
+                  <th>Nama Program Bantuan Sosial</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${bantuanTypes.length === 0 ? `
+                  <tr><td colspan="3" class="text-center py-4 text-xs text-slate-400">Belum ada jenis program bantuan terdaftar.</td></tr>
+                ` : bantuanTypes.map((jenis, idx) => `
+                  <tr>
+                    <td class="text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="font-bold text-slate-800 text-xs">${escapeHTML(jenis)}</td>
+                    <td class="text-right">
+                      <button type="button" onclick="deleteBantuanTypeFromSettings('${escapeHTML(jenis)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold">Hapus</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
       `;
+    }
+
+    function addBantuanTypeFromSettings(e) {
+      e.preventDefault();
+      const inp = document.getElementById('cfg-bantuan-nama');
+      const nama = (inp ? inp.value : '').trim();
+      if (!nama) return;
+      const exists = bantuanTypes.some(b => b.toLowerCase() === nama.toLowerCase());
+      if (exists) {
+        showToast(`Program bantuan "${nama}" sudah tersedia.`, 'info');
+        return;
+      }
+      bantuanTypes.push(nama);
+      saveAllDataToLocal();
+      renderPengaturanPage();
+      if (window.lucide) lucide.createIcons();
+      showToast(`Program bantuan "${nama}" berhasil ditambahkan.`, 'success');
+    }
+
+    function deleteBantuanTypeFromSettings(nama) {
+      openConfirmModal('Hapus Jenis Bantuan', `Yakin ingin menghapus jenis bantuan "${nama}" dari daftar pilihan?`, () => {
+        bantuanTypes = bantuanTypes.filter(b => b !== nama);
+        saveAllDataToLocal();
+        renderPengaturanPage();
+        if (window.lucide) lucide.createIcons();
+        showToast(`Jenis bantuan "${nama}" dihapus.`, 'info');
+      });
     }
 
     function saveAppBranding(e) {
