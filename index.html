@@ -783,6 +783,7 @@
     let isDatabaseSyncing = false;
     let isLocalPushing = false;
     let isSubmittingLetter = false;
+    let pendingResidentsSync = false;
     let lastLocalMutationAt = 0;
     let lastSyncedPayloadHash = '';
     let lastPulledSnapshotHash = '';
@@ -1062,8 +1063,11 @@
       }
     }
 
-    function saveAllDataToLocal() {
+    function saveAllDataToLocal(options = {}) {
       lastLocalMutationAt = Date.now();
+      if (options && options.syncResidents) {
+        pendingResidentsSync = true;
+      }
       localStorage.setItem(STORAGE_KEYS.RESIDENTS, JSON.stringify(residents));
       localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(letterTemplates));
       localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(letterRequests));
@@ -1081,8 +1085,10 @@
       clearTimeout(autoSyncDebounceTimer);
       autoSyncDebounceTimer = setTimeout(async () => {
         isLocalPushing = true;
+        const shouldSendResidents = pendingResidentsSync;
         try {
-          await pushToGoogleAppScript(true);
+          await pushToGoogleAppScript(true, { includeResidents: shouldSendResidents });
+          if (shouldSendResidents) pendingResidentsSync = false;
           lastLocalMutationAt = Date.now();
         } finally {
           isLocalPushing = false;
@@ -2220,7 +2226,7 @@
             ...residents[idx],
             nik, kk, nama, pin, jk, tempatLahir, tglLahir, rw, rt, status, agama, pekerjaan, alamat
           };
-          showToast(`Data penduduk ${nama} berhasil diperbarui.`, 'success');
+          showToast(`Data penduduk ${nama} berhasil diperbarui & dikirim ke Spreadsheet.`, 'success');
         }
       } else {
         residents.unshift({
@@ -2228,10 +2234,10 @@
           nik, kk, nama, pin, jk, tempatLahir, tglLahir, rw, rt, status, agama, pekerjaan, alamat,
           bantuan: []
         });
-        showToast(`Data penduduk ${nama} berhasil disimpan.`, 'success');
+        showToast(`Data penduduk baru ${nama} otomatis dikirim ke Spreadsheet.`, 'success');
       }
 
-      saveAllDataToLocal();
+      saveAllDataToLocal({ syncResidents: true });
       resetResidentForm();
       renderPendudukPage();
       if (window.lucide) lucide.createIcons();
@@ -2242,7 +2248,7 @@
       if (!target) return;
       openConfirmModal('Hapus Data Penduduk', `Yakin ingin menghapus data warga "${target.nama}" (NIK: ${target.nik})?`, () => {
         residents = residents.filter(r => String(r.id) !== String(id));
-        saveAllDataToLocal();
+        saveAllDataToLocal({ syncResidents: true });
         renderPendudukPage();
         if (window.lucide) lucide.createIcons();
         showToast(`Data ${target.nama} berhasil dihapus.`, 'info');
@@ -2859,7 +2865,7 @@ function saveSheetRows(ss, name, list) {
       if (!current.includes(jenis)) {
         current.push(jenis);
         res.bantuan = current;
-        saveAllDataToLocal();
+        saveAllDataToLocal({ syncResidents: true });
         renderBantuanPage();
         showToast(`Bantuan ${jenis} berhasil ditambahkan ke ${res.nama}.`, 'success');
       } else {
@@ -2872,7 +2878,7 @@ function saveSheetRows(ss, name, list) {
       if (!res) return;
       const current = Array.isArray(res.bantuan) ? res.bantuan : String(res.bantuan || '').split(',').map(s => s.trim()).filter(Boolean);
       res.bantuan = current.filter(b => b !== jenis);
-      saveAllDataToLocal();
+      saveAllDataToLocal({ syncResidents: true });
       renderBantuanPage();
       showToast('Program bantuan dihapus dari warga.', 'info');
     }
@@ -3447,11 +3453,13 @@ function saveSheetRows(ss, name, list) {
         showToast('URL Google Apps Script belum diatur.', 'info');
         return;
       }
-      await pushToGoogleAppScript(false);
+      await pushToGoogleAppScript(false, { includeResidents: pendingResidentsSync });
+      await pullFromGoogleAppScript(true);
     }
 
-    async function pushToGoogleAppScript(silent = false) {
+    async function pushToGoogleAppScript(silent = false, options = {}) {
       if (!appScriptUrl || isDatabaseSyncing) return;
+      const includeResidents = Boolean(options && options.includeResidents);
       const payloadObj = {
         config: {
           ...appSettings,
@@ -3460,10 +3468,6 @@ function saveSheetRows(ss, name, list) {
           bantuanTypes: bantuanTypes.join(', ')
         },
         superAdmins,
-        residents: residents.map(r => ({
-          ...r,
-          bantuan: Array.isArray(r.bantuan) ? r.bantuan.join(', ') : (r.bantuan || '')
-        })),
         templates: letterTemplates,
         requests: letterRequests,
         giatGroups: giatGroups.map(g => ({
@@ -3474,12 +3478,19 @@ function saveSheetRows(ss, name, list) {
         wilayahRts: wilayahConfig.rts || []
       };
 
+      if (includeResidents) {
+        payloadObj.residents = residents.map(r => ({
+          ...r,
+          bantuan: Array.isArray(r.bantuan) ? r.bantuan.join(', ') : (r.bantuan || '')
+        }));
+      }
+
       const payloadStr = JSON.stringify(payloadObj);
-      if (silent && payloadStr === lastSyncedPayloadHash) return;
+      if (silent && !includeResidents && payloadStr === lastSyncedPayloadHash) return;
 
       isDatabaseSyncing = true;
       const statusLabel = document.getElementById('sync-status-label');
-      if (statusLabel) statusLabel.textContent = 'Menyimpan...';
+      if (statusLabel) statusLabel.textContent = includeResidents ? 'Mengirim Warga...' : 'Menyimpan...';
 
       try {
         const response = await fetch(appScriptUrl, {
@@ -3489,12 +3500,20 @@ function saveSheetRows(ss, name, list) {
         });
         const data = await response.json();
         lastSyncedPayloadHash = payloadStr;
+        if (includeResidents) pendingResidentsSync = false;
         if (data && data.spreadsheetUrl && !spreadsheetUrl) {
           spreadsheetUrl = data.spreadsheetUrl;
           localStorage.setItem(STORAGE_KEYS.SPREADSHEET_URL, spreadsheetUrl);
         }
         if (statusLabel) statusLabel.textContent = 'Tersinkron';
-        if (!silent) showToast('Data berhasil disinkronkan ke Google Spreadsheet.', 'success');
+        if (!silent) {
+          showToast(
+            includeResidents
+              ? 'Data penduduk & konfigurasi berhasil disinkronkan ke Google Spreadsheet.'
+              : 'Pengaturan & surat tersinkron (data penduduk dibaca langsung dari Spreadsheet).',
+            'success'
+          );
+        }
       } catch (err) {
         if (statusLabel) statusLabel.textContent = 'Offline / Lokal';
         if (!silent) showToast('Gagal mengirim ke Spreadsheet. Data tetap aman di penyimpanan lokal.', 'error');
