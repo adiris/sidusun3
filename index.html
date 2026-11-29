@@ -454,10 +454,37 @@
         </div>
 
         <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3">
-          <div class="flex items-center justify-between mb-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
             <label class="text-[11px] font-bold text-amber-900 uppercase">Editor Redaksi Isi Surat</label>
-            <button type="button" onclick="populateLetterDraft(true)" class="text-[11px] font-semibold text-brand-600 hover:underline">Reset Format Standar</button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="toggleExtraLetterClauseBox()" class="px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold flex items-center gap-1">
+                <i data-lucide="plus-circle" class="w-3 h-3"></i> Tambah Isi / Keterangan Surat
+              </button>
+              <button type="button" onclick="populateLetterDraft(true)" class="text-[11px] font-semibold text-brand-600 hover:underline">Reset Format Standar</button>
+            </div>
           </div>
+
+          <!-- Panel Penambahan Isi Surat Sesuai Kebutuhan -->
+          <div id="req-extra-clause-box" class="mb-2 p-2.5 rounded-xl bg-white border border-amber-200/90 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span class="text-[10px] font-bold uppercase text-slate-600">Sisipkan Baris / Poin / Keterangan Tambahan:</span>
+              <div class="flex flex-wrap gap-1">
+                <button type="button" onclick="insertFieldLineIntoLetter('No. KK')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-semibold text-slate-700">+ Baris No. KK</button>
+                <button type="button" onclick="insertFieldLineIntoLetter('Agama')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-semibold text-slate-700">+ Baris Agama</button>
+                <button type="button" onclick="insertFieldLineIntoLetter('Keterangan Tambahan')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-semibold text-slate-700">+ Baris Titik Dua (:)</button>
+                <button type="button" onclick="insertNumberedPointIntoLetter()" class="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-[10px] font-semibold text-indigo-700">+ Poin Numbering (1, 2..)</button>
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-1.5">
+              <input type="text" id="req-extra-paragraph-input" placeholder="Tulis paragraf atau keterangan tambahan sesuai kebutuhan surat..." class="flex-1 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs" />
+              <button type="button" onclick="appendCustomParagraphToLetter()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0">
+                + Tambahkan ke Isi Surat
+              </button>
+            </div>
+          </div>
+
+          <textarea id="req-custom-body" rows="7" required class="w-full p-2.5 bg-white border border-amber-200 rounded-xl text-xs leading-relaxed text-slate-800 font-mono"></textarea>
+        </div>
           <textarea id="req-custom-body" rows="7" required class="w-full p-2.5 bg-white border border-amber-200 rounded-xl text-xs leading-relaxed text-slate-800"></textarea>
         </div>
 
@@ -1812,376 +1839,6 @@
                   <th>Tanggal</th>
                   <th>Pemohon</th>
                   <th>Jenis Surat</th>
-                  <th>Status</th>
-                  <th class="text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${scopedRequests.slice(0, 6).map((req, idx) => `
-                  <tr>
-                    <td class="text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
-                    <td>${escapeHTML(formatCleanDate(req.tanggal))}</td>
-                    <td class="font-semibold text-slate-900">${escapeHTML(req.namaPemohon)} <span class="text-xs font-normal text-slate-400">(RT ${escapeHTML(req.rt)})</span></td>
-                    <td>${escapeHTML(req.templateNama)}</td>
-                    <td>${renderStatusBadge(req.status)}</td>
-                    <td class="text-right">
-                      <button type="button" onclick="openPrintModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Pratinjau</button>
-                    </td>
-                  </tr>
-                `).join('') || `<tr><td colspan="6" class="text-center text-slate-400 py-6 text-xs">Belum ada permohonan surat tercatat.</td></tr>`}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-
-      if (pendingNotifTickerTimer) clearInterval(pendingNotifTickerTimer);
-      if (pendingReqs.length > 1) {
-        pendingNotifTickerIndex = 0;
-        pendingNotifTickerTimer = setInterval(() => {
-          const tickerEl = document.getElementById('dashboard-pending-ticker');
-          if (!tickerEl) return;
-          pendingNotifTickerIndex = (pendingNotifTickerIndex + 1) % pendingReqs.length;
-          const item = pendingReqs[pendingNotifTickerIndex];
-          tickerEl.textContent = `${item.namaPemohon} (RT ${item.rt}/RW ${item.rw}) — ${item.templateNama}`;
-        }, 4200);
-      }
-    }
-
-    function renderStatusBadge(status) {
-      if (status === 'Disetujui') return `<span class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 leading-none">Selesai & Siap Diambil</span>`;
-      if (status === 'Perlu Revisi') return `<span class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 leading-none">Perlu Revisi</span>`;
-      if (status === 'Ditolak') return `<span class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 leading-none">Ditolak</span>`;
-      return `<span class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700 leading-none">Menunggu Verifikasi</span>`;
-    }
-
-    function checkDuplicateNik(nikVal, excludeId = '') {
-      const cleanNik = String(nikVal || '').trim();
-      if (!cleanNik) return null;
-      return residents.find(r => String(r.nik || '').trim() === cleanNik && String(r.id) !== String(excludeId)) || null;
-    }
-
-    function handleNikInputLiveCheck() {
-      const nikInput = document.getElementById('res-nik');
-      const editId = document.getElementById('res-id')?.value || '';
-      const warningBox = document.getElementById('nik-duplicate-warning');
-      if (!nikInput || !warningBox) return;
-
-      const dup = checkDuplicateNik(nikInput.value, editId);
-      if (dup) {
-        nikInput.classList.add('border-rose-500', 'bg-rose-50');
-        const canEditSameScope = currentUser.role === 'superadmin' || String(dup.rt).padStart(2, '0') === String(currentUser.rt).padStart(2, '0');
-        warningBox.classList.remove('hidden');
-        warningBox.innerHTML = `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span><strong>NIK Dobel Ditolak!</strong> NIK <code>${escapeHTML(dup.nik)}</code> sudah terdaftar atas nama <strong>${escapeHTML(dup.nama)}</strong> (RT ${escapeHTML(dup.rt)} / RW ${escapeHTML(dup.rw)}). Silakan perbaiki data yang sudah ada.</span>
-            ${canEditSameScope ? `<button type="button" onclick="openResidentModal('${escapeHTML(dup.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold shrink-0">Perbaiki Data Existing</button>` : ''}
-          </div>
-        `;
-      } else {
-        nikInput.classList.remove('border-rose-500', 'bg-rose-50');
-        warningBox.classList.add('hidden');
-        warningBox.innerHTML = '';
-      }
-    }
-
-    function autoSetRwFromRt() {
-      const rtVal = String(document.getElementById('res-rt')?.value || '').trim().padStart(2, '0');
-      const rwInput = document.getElementById('res-rw');
-      if (!rtVal || !rwInput) return;
-      const wilayahRes = getWilayahFromResidents();
-      if (wilayahRes.rtToRwMap[rtVal]) {
-        rwInput.value = wilayahRes.rtToRwMap[rtVal];
-      }
-    }
-
-    function renderPendudukPage() {
-      const container = document.getElementById('main-content');
-      const wilayahFromRes = getWilayahFromResidents();
-      const isRtLocked = currentUser.role === 'admin_rt';
-      const defaultRt = isRtLocked ? String(currentUser.rt).padStart(2, '0') : (wilayahFromRes.rts[0] || '01');
-      const defaultRw = isRtLocked ? String(currentUser.rw).padStart(2, '0') : (wilayahFromRes.rws[0] || '01');
-
-      container.innerHTML = `
-        <div class="ui-card p-4 border border-slate-200/70">
-          <div class="flex items-center justify-between mb-3">
-            <h3 id="res-form-heading" class="text-sm font-bold text-slate-900">Input / Edit Data Penduduk</h3>
-            <button type="button" onclick="resetResidentForm()" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Reset Form</button>
-          </div>
-
-          <div id="nik-duplicate-warning" class="hidden mb-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs"></div>
-
-          <form id="resident-form" onsubmit="saveResident(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <input type="hidden" id="res-id" />
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">NIK (16 Digit) *</label>
-              <input type="text" id="res-nik" oninput="handleNikInputLiveCheck()" required maxlength="16" placeholder="3303..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nomor KK *</label>
-              <input type="text" id="res-kk" required maxlength="16" placeholder="3303..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Lengkap *</label>
-              <input type="text" id="res-nama" required placeholder="Nama sesuai KTP" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">PIN Login Warga *</label>
-              <input type="text" id="res-pin" required placeholder="6 digit (DDMMYY)" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Jenis Kelamin</label>
-              <select id="res-jk" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
-                <option value="Laki-laki">Laki-laki</option>
-                <option value="Perempuan">Perempuan</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Tempat Lahir</label>
-              <input type="text" id="res-tempat" placeholder="Purbalingga" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Tanggal Lahir</label>
-              <input type="date" id="res-tgl" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Pekerjaan</label>
-              <input type="text" id="res-pekerjaan" placeholder="Petani / Wiraswasta" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Wilayah RT *</label>
-              <input type="text" id="res-rt" list="rt-from-residents-list" oninput="autoSetRwFromRt()" value="${escapeHTML(defaultRt)}" ${isRtLocked ? 'readonly' : ''} required class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-              <datalist id="rt-from-residents-list">
-                ${wilayahFromRes.rts.map(rt => `<option value="${escapeHTML(rt)}"></option>`).join('')}
-              </datalist>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Wilayah RW *</label>
-              <input type="text" id="res-rw" list="rw-from-residents-list" value="${escapeHTML(defaultRw)}" ${isRtLocked ? 'readonly' : ''} required class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-              <datalist id="rw-from-residents-list">
-                ${wilayahFromRes.rws.map(rw => `<option value="${escapeHTML(rw)}"></option>`).join('')}
-              </datalist>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Alamat Rumah</label>
-              <input type="text" id="res-alamat" placeholder="Dusun 2 RT 01 RW 01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div class="flex items-end">
-              <button type="submit" class="w-full h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">Simpan Penduduk</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="ui-card p-4 border border-slate-200/70">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-            <h3 class="text-sm font-bold text-slate-900">Daftar Penduduk Terdaftar</h3>
-            <div class="flex flex-wrap items-center gap-2">
-              <input type="text" id="search-resident-input" value="${escapeHTML(residentSearchQuery)}" oninput="onResidentSearchInput(this.value)" placeholder="Cari Nama / NIK..." class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
-              ${currentUser.role === 'superadmin' ? `
-                <select id="filter-resident-rt" onchange="residentRtFilter=this.value; renderResidentTableBody()" class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
-                  <option value="ALL">Semua RT (${wilayahFromRes.rts.length})</option>
-                  ${wilayahFromRes.rts.map(rt => `<option value="${escapeHTML(rt)}" ${residentRtFilter === rt ? 'selected' : ''}>RT ${escapeHTML(rt)}</option>`).join('')}
-                </select>
-              ` : ''}
-            </div>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="text-slate-600">
-                  <th class="w-10 text-center">No</th>
-                  <th>NIK & Nama</th>
-                  <th>JK / TTL</th>
-                  <th>RT / RW</th>
-                  <th>Pekerjaan</th>
-                  <th class="text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="resident-table-body" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
-      `;
-      renderResidentTableBody();
-    }
-
-    function onResidentSearchInput(val) {
-      clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = setTimeout(() => {
-        residentSearchQuery = val;
-        renderResidentTableBody();
-      }, 150);
-    }
-
-    function renderResidentTableBody() {
-      const tbody = document.getElementById('resident-table-body');
-      if (!tbody) return;
-      let list = getScopedResidents();
-      if (currentUser.role === 'superadmin' && residentRtFilter !== 'ALL') {
-        list = list.filter(r => String(r.rt).padStart(2, '0') === residentRtFilter);
-      }
-      if (residentSearchQuery.trim()) {
-        const q = residentSearchQuery.toLowerCase();
-        list = list.filter(r => String(r.nama).toLowerCase().includes(q) || String(r.nik).includes(q));
-      }
-
-      tbody.innerHTML = list.map((r, idx) => `
-        <tr>
-          <td class="text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
-          <td>
-            <div class="font-bold text-slate-900">${escapeHTML(r.nama)}</div>
-            <div class="text-[11px] font-mono text-slate-500">NIK: ${escapeHTML(r.nik)}</div>
-            <div class="text-[11px] font-mono text-indigo-600 font-semibold">KK: ${escapeHTML(r.kk || '-')}</div>
-          </td>
-          <td>
-            <div class="text-xs">${escapeHTML(r.jk)}</div>
-            <div class="text-[11px] text-slate-400">${escapeHTML(r.tempatLahir || '-')}, ${escapeHTML(formatCleanDate(r.tglLahir))}</div>
-          </td>
-          <td><span class="px-2 py-0.5 rounded-md bg-slate-100 text-xs font-bold">RT ${escapeHTML(r.rt)} / RW ${escapeHTML(r.rw)}</span></td>
-          <td class="text-xs">${escapeHTML(r.pekerjaan || '-')}</td>
-          <td class="text-right space-x-1">
-            <button type="button" onclick="openResidentModal('${escapeHTML(r.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold">Edit</button>
-            <button type="button" onclick="deleteResident('${escapeHTML(r.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold">Hapus</button>
-          </td>
-        </tr>
-      `).join('') || `<tr><td colspan="6" class="text-center text-slate-400 py-6 text-xs">Data penduduk tidak ditemukan.</td></tr>`;
-    }
-
-    function resetResidentForm() {
-      const form = document.getElementById('resident-form');
-      if (form) form.reset();
-      const idEl = document.getElementById('res-id');
-      if (idEl) idEl.value = '';
-      const heading = document.getElementById('res-form-heading');
-      if (heading) heading.textContent = 'Input / Edit Data Penduduk';
-      handleNikInputLiveCheck();
-    }
-
-    function saveResident(e) {
-      e.preventDefault();
-      const editId = document.getElementById('res-id').value;
-      const nik = document.getElementById('res-nik').value.trim();
-      const dup = checkDuplicateNik(nik, editId);
-      if (dup) {
-        handleNikInputLiveCheck();
-        showToast(`Input ditolak! NIK ${nik} sudah terdaftar atas nama ${dup.nama}.`, 'error');
-        return;
-      }
-
-      const payload = {
-        id: editId || `res-${Date.now()}`,
-        nik,
-        kk: document.getElementById('res-kk').value.trim(),
-        nama: document.getElementById('res-nama').value.trim(),
-        pin: document.getElementById('res-pin').value.trim(),
-        jk: document.getElementById('res-jk').value,
-        tempatLahir: document.getElementById('res-tempat').value.trim(),
-        tglLahir: document.getElementById('res-tgl').value,
-        pekerjaan: document.getElementById('res-pekerjaan').value.trim(),
-        rt: String(document.getElementById('res-rt').value).trim().padStart(2, '0'),
-        rw: String(document.getElementById('res-rw').value).trim().padStart(2, '0'),
-        alamat: document.getElementById('res-alamat').value.trim(),
-        status: 'Tetap',
-        agama: 'Islam'
-      };
-
-      if (editId) {
-        const idx = residents.findIndex(r => r.id === editId);
-        if (idx !== -1) {
-          payload.bantuan = residents[idx].bantuan || [];
-          residents[idx] = payload;
-        }
-        showToast('Data penduduk berhasil diperbarui!', 'success');
-      } else {
-        payload.bantuan = [];
-        residents.unshift(payload);
-        showToast('Data penduduk baru berhasil disimpan!', 'success');
-      }
-
-      saveAllDataToLocal();
-      resetResidentForm();
-      renderResidentTableBody();
-    }
-
-    function openResidentModal(id) {
-      const r = residents.find(item => item.id === id);
-      if (!r) return;
-      document.getElementById('res-id').value = r.id;
-      document.getElementById('res-nik').value = r.nik || '';
-      document.getElementById('res-kk').value = r.kk || '';
-      document.getElementById('res-nama').value = r.nama || '';
-      document.getElementById('res-pin').value = r.pin || '';
-      document.getElementById('res-jk').value = r.jk || 'Laki-laki';
-      document.getElementById('res-tempat').value = r.tempatLahir || '';
-      document.getElementById('res-tgl').value = formatCleanIsoDateOnly(r.tglLahir);
-      document.getElementById('res-pekerjaan').value = r.pekerjaan || '';
-      document.getElementById('res-rt').value = r.rt || '';
-      document.getElementById('res-rw').value = r.rw || '';
-      document.getElementById('res-alamat').value = r.alamat || '';
-      const heading = document.getElementById('res-form-heading');
-      if (heading) heading.textContent = `Perbaiki Data Penduduk: ${r.nama}`;
-      handleNikInputLiveCheck();
-      document.getElementById('resident-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    function deleteResident(id) {
-      const target = residents.find(r => r.id === id);
-      if (!target) return;
-      openConfirmModal('Hapus Data Penduduk', `Yakin menghapus data warga "${target.nama}" (NIK: ${target.nik})?`, () => {
-        residents = residents.filter(r => r.id !== id);
-        saveAllDataToLocal();
-        renderResidentTableBody();
-        showToast('Data penduduk berhasil dihapus.', 'success');
-      });
-    }
-
-    function renderProfilWargaPage() {
-      const container = document.getElementById('main-content');
-      const me = residents.find(r => String(r.nik) === String(currentUser.nik));
-      if (!me) {
-        container.innerHTML = `<div class="ui-card p-6 text-center text-slate-500 text-xs">Data profil tidak ditemukan.</div>`;
-        return;
-      }
-      container.innerHTML = `
-        <div class="ui-card p-5 border border-slate-200/70 max-w-2xl">
-          <h3 class="text-base font-bold text-slate-900 mb-3">Kartu Identitas Kependudukan Warga</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div class="p-3 rounded-xl bg-slate-50"><span class="text-slate-400 block">Nama Lengkap</span><strong class="text-slate-900 text-sm">${escapeHTML(me.nama)}</strong></div>
-            <div class="p-3 rounded-xl bg-slate-50"><span class="text-slate-400 block">NIK</span><strong class="font-mono text-slate-900">${escapeHTML(me.nik)}</strong></div>
-            <div class="p-3 rounded-xl bg-slate-50"><span class="text-slate-400 block">Nomor KK</span><strong class="font-mono text-slate-900">${escapeHTML(me.kk || '-')}</strong></div>
-            <div class="p-3 rounded-xl bg-slate-50"><span class="text-slate-400 block">Wilayah RT / RW</span><strong class="text-slate-900">RT ${escapeHTML(me.rt)} / RW ${escapeHTML(me.rw)}</strong></div>
-            <div class="p-3 rounded-xl bg-slate-50"><span class="text-slate-400 block">Tempat, Tgl Lahir</span><strong class="text-slate-900">${escapeHTML(me.tempatLahir || '-')}, ${escapeHTML(formatCleanDate(me.tglLahir))}</strong></div>
-            <div class="p-3 rounded-xl bg-slate-50"><span class="text-slate-400 block">Pekerjaan</span><strong class="text-slate-900">${escapeHTML(me.pekerjaan || '-')}</strong></div>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderPermohonanPage() {
-      const container = document.getElementById('main-content');
-      const list = getScopedRequests();
-      container.innerHTML = `
-        <div class="ui-card p-4 border border-slate-200/70">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">Daftar Permohonan Surat</h3>
-              <p class="text-xs text-slate-500">Klik "Ajukan Surat Baru" untuk membuat permohonan atau "Proses / Edit" untuk verifikasi.</p>
-            </div>
-            <button type="button" onclick="openNewRequestModal()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1.5 self-start">
-              <i data-lucide="file-plus" class="w-4 h-4"></i> Ajukan Surat Baru
-            </button>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="text-slate-600">
-                  <th class="w-10 text-center">No</th>
-                  <th>Tanggal</th>
-                  <th>Pemohon</th>
-                  <th>Jenis Surat</th>
                   <th>Keperluan</th>
                   <th>Status</th>
                   <th class="text-right">Aksi</th>
@@ -2190,22 +1847,22 @@
               <tbody class="divide-y divide-slate-100">
                 ${list.map((req, idx) => `
                   <tr>
-                    <td class="text-center font-semibold text-slate-400 text-xs whitespace-nowrap">${idx + 1}</td>
-                    <td class="whitespace-nowrap">${escapeHTML(formatCleanDate(req.tanggal))}</td>
-                    <td class="whitespace-nowrap">
+                    <td class="text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
+                    <td>${escapeHTML(formatCleanDate(req.tanggal))}</td>
+                    <td>
                       <div class="font-bold text-slate-900">${escapeHTML(req.namaPemohon)}</div>
                       <div class="text-[11px] text-slate-400">RT ${escapeHTML(req.rt)} / RW ${escapeHTML(req.rw)}</div>
                     </td>
-                    <td class="font-medium whitespace-nowrap">${escapeHTML(req.templateNama)}</td>
-                    <td class="text-xs text-slate-600 max-w-[200px] truncate" title="${escapeHTML(req.keperluan)}">${escapeHTML(req.keperluan)}</td>
-                    <td class="whitespace-nowrap">${renderStatusBadge(req.status)}</td>
+                    <td class="font-semibold text-xs">${escapeHTML(req.templateNama)}</td>
+                    <td class="text-xs max-w-[200px] truncate">${escapeHTML(req.keperluan)}</td>
+                    <td>${renderStatusBadge(req.status)}</td>
                     <td class="text-right space-x-1 whitespace-nowrap">
-                      <button type="button" onclick="openEditRequestModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold">${currentUser.role === 'warga' ? 'Edit' : 'Proses / Edit'}</button>
-                      <button type="button" onclick="openPrintModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 text-xs font-semibold">Cetak</button>
-                      ${currentUser.role !== 'warga' ? `<button type="button" onclick="deleteLetterRequest('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold">Hapus</button>` : ''}
+                      <button type="button" onclick="openPrintModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Cetak</button>
+                      <button type="button" onclick="openEditRequestModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-semibold">Proses / Edit</button>
+                      ${currentUser.role !== 'warga' ? `<button type="button" onclick="deleteLetterRequest('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Hapus</button>` : ''}
                     </td>
                   </tr>
-                `).join('') || `<tr><td colspan="7" class="text-center text-slate-400 py-6 text-xs">Belum ada data permohonan surat.</td></tr>`}
+                `).join('') || `<tr><td colspan="7" class="text-center text-slate-400 py-6 text-xs">Belum ada permohonan surat.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -2214,15 +1871,63 @@
     }
 
     function deleteLetterRequest(id) {
-      const target = letterRequests.find(r => r.id === id);
-      if (!target) return;
-      openConfirmModal('Hapus Permohonan Surat', `Yakin menghapus permohonan surat atas nama "${target.namaPemohon}"?`, () => {
+      openConfirmModal('Hapus Permohonan Surat', 'Yakin menghapus riwayat permohonan surat ini?', () => {
         letterRequests = letterRequests.filter(r => r.id !== id);
         saveAllDataToLocal();
         updateNotificationBadges();
-        renderCurrentPage();
-        showToast('Permohonan surat berhasil dihapus.', 'success');
+        renderPermohonanPage();
+        showToast('Permohonan surat dihapus.', 'success');
       });
+    }
+
+    function formatLetterBodyForPrint(rawBody) {
+      const lines = String(rawBody || '').split('\n');
+      return lines.map(line => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          return `<div class="h-2.5"></div>`;
+        }
+
+        // Deteksi format poin numbering: "1. Teks..." atau "1) Teks..."
+        const numMatch = line.match(/^(\s*)(\d+[\.\)])\s+(.*)$/);
+        if (numMatch) {
+          const numLabel = escapeHTML(numMatch[2]);
+          const restText = numMatch[3];
+          const kvInNum = restText.match(/^([^:]{2,34}?)\s*:\s*(.*)$/);
+          if (kvInNum) {
+            return `
+              <div class="grid grid-cols-[1.5rem_11.5rem_0.75rem_1fr] sm:grid-cols-[1.75rem_13rem_0.9rem_1fr] items-start pl-4 sm:pl-6 leading-snug">
+                <span class="font-medium">${numLabel}</span>
+                <span class="font-normal">${escapeHTML(kvInNum[1].trim())}</span>
+                <span class="text-center font-semibold">:</span>
+                <span>${escapeHTML(kvInNum[2])}</span>
+              </div>
+            `;
+          }
+          return `
+            <div class="grid grid-cols-[1.5rem_1fr] sm:grid-cols-[1.75rem_1fr] items-start pl-4 sm:pl-6 leading-relaxed">
+              <span class="font-medium">${numLabel}</span>
+              <span class="text-justify">${escapeHTML(restText)}</span>
+            </div>
+          `;
+        }
+
+        // Deteksi baris identitas / data dengan tanda titik dua (:) agar titik dua lurus sejajar
+        const kvMatch = line.match(/^([^:]{2,36}?)\s*:\s*(.*)$/);
+        if (kvMatch && !/^https?:\/\//i.test(trimmed)) {
+          const label = escapeHTML(kvMatch[1].trim());
+          const value = escapeHTML(kvMatch[2]);
+          return `
+            <div class="grid grid-cols-[11rem_0.75rem_1fr] sm:grid-cols-[13.5rem_0.9rem_1fr] items-start pl-4 sm:pl-7 leading-snug">
+              <span class="font-normal">${label}</span>
+              <span class="text-center font-semibold">:</span>
+              <span class="font-medium">${value}</span>
+            </div>
+          `;
+        }
+
+        return `<p class="text-justify leading-relaxed">${escapeHTML(line)}</p>`;
+      }).join('');
     }
 
     function openPrintModal(id) {
@@ -2242,10 +1947,7 @@
 
       document.getElementById('print-letter-title').textContent = (req.templateNama || 'SURAT KETERANGAN').toUpperCase();
       document.getElementById('print-letter-number').textContent = `Nomor: ${req.nomorSurat || '470 / ... / DS / 2026'}`;
-      document.getElementById('print-letter-body').innerHTML = (req.customBody || '')
-        .split('\n')
-        .map(line => `<p>${escapeHTML(line) || '&nbsp;'}</p>`)
-        .join('');
+      document.getElementById('print-letter-body').innerHTML = formatLetterBodyForPrint(req.customBody || '');
 
       document.getElementById('print-date-city').textContent = `${appSettings.desa || 'Makam'}, ${formatCleanDate(req.tanggal)}`;
       document.getElementById('print-signer-head').textContent = `Kepala ${desaText}`;
@@ -2275,6 +1977,8 @@
       document.getElementById('req-keperluan').value = '';
       document.getElementById('req-nomor-surat').value = '';
       document.getElementById('req-status').value = 'Menunggu Verifikasi';
+      const extraInp = document.getElementById('req-extra-paragraph-input');
+      if (extraInp) extraInp.value = '';
 
       const pemohonSelect = document.getElementById('req-pemohon-nik');
       const scopedRes = getScopedResidents();
@@ -2296,6 +2000,82 @@
       const modal = document.getElementById('letter-request-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleExtraLetterClauseBox() {
+      const box = document.getElementById('req-extra-clause-box');
+      if (!box) return;
+      box.classList.toggle('hidden');
+    }
+
+    function insertFieldLineIntoLetter(labelName) {
+      const bodyArea = document.getElementById('req-custom-body');
+      const nik = document.getElementById('req-pemohon-nik')?.value;
+      const res = residents.find(r => String(r.nik) === String(nik));
+      if (!bodyArea) return;
+
+      let defaultVal = '...';
+      if (labelName === 'No. KK' && res) defaultVal = res.kk || '-';
+      else if (labelName === 'Agama' && res) defaultVal = res.agama || 'Islam';
+
+      const paddedLabel = labelName.padEnd(18, ' ');
+      const newLine = `${paddedLabel}: ${defaultVal}`;
+      const currentText = bodyArea.value;
+      const lines = currentText.split('\n');
+
+      let lastColonIdx = -1;
+      lines.forEach((l, i) => {
+        if (/^[^:]{2,36}?\s*:/.test(l)) lastColonIdx = i;
+      });
+
+      if (lastColonIdx !== -1) {
+        lines.splice(lastColonIdx + 1, 0, newLine);
+        bodyArea.value = lines.join('\n');
+      } else {
+        bodyArea.value = `${currentText.trim()}\n${newLine}`;
+      }
+      bodyArea.focus();
+      showToast(`Baris "${labelName}" ditambahkan dengan titik dua sejajar.`, 'info');
+    }
+
+    function insertNumberedPointIntoLetter() {
+      const bodyArea = document.getElementById('req-custom-body');
+      if (!bodyArea) return;
+      const lines = bodyArea.value.split('\n');
+      let maxNum = 0;
+      lines.forEach(l => {
+        const m = l.trim().match(/^(\d+)[\.\)]/);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      });
+      const nextNum = maxNum + 1;
+      const customNote = document.getElementById('req-extra-paragraph-input')?.value.trim();
+      const pointText = customNote || 'Keterangan tambahan poin ke-' + nextNum + '...';
+      bodyArea.value = `${bodyArea.value.trim()}\n${nextNum}. ${pointText}`;
+      if (customNote) {
+        document.getElementById('req-extra-paragraph-input').value = '';
+      }
+      bodyArea.focus();
+      showToast(`Poin nomor ${nextNum} ditambahkan ke isi surat.`, 'info');
+    }
+
+    function appendCustomParagraphToLetter() {
+      const inputEl = document.getElementById('req-extra-paragraph-input');
+      const bodyArea = document.getElementById('req-custom-body');
+      if (!inputEl || !bodyArea) return;
+      const extraText = inputEl.value.trim();
+      if (!extraText) {
+        showToast('Ketik isi atau keterangan tambahan terlebih dahulu.', 'error');
+        inputEl.focus();
+        return;
+      }
+      bodyArea.value = `${bodyArea.value.trim()}\n\n${extraText}`;
+      inputEl.value = '';
+      bodyArea.focus();
+      showToast('Isi tambahan berhasil dimasukkan ke redaksi surat!', 'success');
     }
 
     function openEditRequestModal(id) {
@@ -2327,9 +2107,20 @@
       if (!res || !tpl || !bodyArea) return;
 
       const ttl = `${res.tempatLahir || '-'}, ${formatCleanDate(res.tglLahir)}`;
+      const padLabel = (lbl) => lbl.padEnd(18, ' ');
       const rendered = (tpl.isi || '')
+        .split('\n')
+        .map(line => {
+          const kv = line.match(/^([^:]{2,30}?)\s*:\s*(.*)$/);
+          if (kv && !/^https?:\/\//i.test(line.trim())) {
+            return `${padLabel(kv[1].trim())}: ${kv[2]}`;
+          }
+          return line;
+        })
+        .join('\n')
         .replace(/\{NAMA\}/g, res.nama || '')
         .replace(/\{NIK\}/g, res.nik || '')
+        .replace(/\{KK\}/g, res.kk || '-')
         .replace(/\{TTL\}/g, ttl)
         .replace(/\{PEKERJAAN\}/g, res.pekerjaan || '-')
         .replace(/\{ALAMAT\}/g, res.alamat || '-')
