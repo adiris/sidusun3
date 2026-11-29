@@ -282,7 +282,8 @@
         </div>
         <div>
           <span class="font-display font-extrabold text-slate-900 text-sm block leading-tight">SIDUSUN Dusun 2</span>
-          <span id="mobile-role-badge" class="text-[11px] font-semibold text-brand-600 block mt-0.5">Super Admin</span>
+          <span id="mobile-greeting-text" class="text-[11px] font-bold text-slate-700 block leading-tight mt-0.5">Hallo, Pengguna</span>
+          <span id="mobile-role-badge" class="text-[10px] font-semibold text-brand-600 block">Super Admin</span>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -355,7 +356,12 @@
         <div class="flex items-center gap-3">
           <span id="page-space-dot" class="w-2.5 h-6 rounded-full bg-indigo-600 shrink-0 transition-all duration-300"></span>
           <div>
-            <h2 id="page-title" class="text-sm font-extrabold text-slate-900 leading-tight tracking-tight">Dashboard Utama</h2>
+            <div class="flex items-center gap-2">
+              <span id="header-greeting-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 text-[11px] font-bold">
+                Hallo, <span id="header-user-greeting-name">Pengguna</span> 👋
+              </span>
+            </div>
+            <h2 id="page-title" class="text-sm font-extrabold text-slate-900 leading-tight tracking-tight mt-0.5">Dashboard Utama</h2>
             <p id="page-subtitle" class="text-[11px] text-slate-500">Ringkasan data kependudukan dan layanan administrasi dusun</p>
           </div>
         </div>
@@ -647,7 +653,7 @@
         kode: '401 / SKTM',
         nama: 'Surat Keterangan Tidak Mampu (SKTM)',
         deskripsi: 'Pengantar keringanan biaya pendidikan, kesehatan, atau bantuan sosial.',
-        isi: 'Yang bertanda tangan di bawah ini menerangkan dengan sebenarnya bahwa:\n\nNama Lengkap : {NAMA}\nNIK : {NIK}\nTempat, Tgl Lahir : {TTL}\nPekerjaan : {PEKERJAAN}\nAlamat : {ALAMAT}, RT {RT} / RW {RW}\n\nBerdasarkan data kependudukan dan pengamatan lingkungan setempat, nama tersebut di atas tergolong keluarga kurang mampu.\n\nSurat keterangan ini dibuat untuk keperluan: {KEPERLUAN}.'
+        isi: 'Yang bertanda tangan di bawah ini menerangkan bahwa:\n\nNama Lengkap : {NAMA}\nNIK : {NIK}\nTempat, Tgl Lahir : {TTL}\nPekerjaan : {PEKERJAAN}\nAlamat : {ALAMAT}, RT {RT} / RW {RW}\n\nBerdasarkan data kependudukan dan pengamatan lingkungan setempat, nama tersebut di atas tergolong keluarga kurang mampu.\n\nSurat keterangan ini dibuat untuk keperluan: {KEPERLUAN}.'
       }
     ];
 
@@ -757,7 +763,10 @@
     let autoSyncDebounceTimer = null;
     let isDatabaseSyncing = false;
     let isLocalPushing = false;
+    let isSubmittingLetter = false;
     let lastLocalMutationAt = 0;
+    let lastSyncedPayloadHash = '';
+    let lastPulledSnapshotHash = '';
     let pendingNotifTickerTimer = null;
     let pendingNotifTickerIndex = 0;
     let lastKnownPendingCount = null;
@@ -1079,25 +1088,28 @@
         }
       }
 
-      const inlineForms = ['resident-form'];
-      for (const formId of inlineForms) {
-        const form = document.getElementById(formId);
-        if (!form) continue;
-        const editId = form.querySelector('#res-id')?.value;
-        if (editId) return true;
-        const textInputs = form.querySelectorAll('input[type="text"], input[type="date"]');
-        for (const inp of textInputs) {
-          if (['res-rt', 'res-rw'].includes(inp.id)) continue;
-          if (inp.value && inp.value.trim().length > 0) {
-            return true;
+      const mainContent = document.getElementById('main-content');
+      if (mainContent) {
+        const activeForms = mainContent.querySelectorAll('form');
+        for (const form of activeForms) {
+          const hiddenEditId = form.querySelector('input[type="hidden"]')?.value;
+          if (hiddenEditId) return true;
+          const fields = form.querySelectorAll('input[type="text"], input[type="date"], textarea');
+          for (const field of fields) {
+            if (['res-rt', 'res-rw', 'search-resident-input', 'bantuan-resident-search', 'appscript-url-input', 'spreadsheet-url-input', 'share-db-link-input', 'set-dusun', 'set-desa', 'set-kecamatan', 'set-kabupaten', 'set-signer-name', 'set-alamat', 'set-logo'].includes(field.id)) {
+              continue;
+            }
+            if (field.value && field.value.trim().length > 0) {
+              return true;
+            }
           }
         }
       }
       return false;
     }
 
-    function refreshViewSafelyAfterSync() {
-      if (!currentUser) return;
+    function refreshViewSafelyAfterSync(dataChanged = true) {
+      if (!currentUser || !dataChanged) return;
       if (hasActiveFormInputInProgress()) {
         if (currentPage === 'penduduk') {
           renderResidentTableBody();
@@ -1105,6 +1117,19 @@
         return;
       }
       renderCurrentPage();
+    }
+
+    function deduplicateById(items, keyField = 'id') {
+      if (!Array.isArray(items)) return [];
+      const seen = new Map();
+      items.forEach(item => {
+        if (!item) return;
+        const key = String(item[keyField] || '').trim();
+        if (key) {
+          seen.set(key, item);
+        }
+      });
+      return Array.from(seen.values());
     }
 
     function getWilayahFromResidents() {
@@ -1271,6 +1296,11 @@
       const initials = (currentUser.nama || 'US').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
       document.getElementById('user-avatar').textContent = initials;
       document.getElementById('sidebar-user-name').textContent = currentUser.nama;
+
+      const greetingNameEl = document.getElementById('header-user-greeting-name');
+      if (greetingNameEl) greetingNameEl.textContent = currentUser.nama || 'Pengguna';
+      const mobileGreetingEl = document.getElementById('mobile-greeting-text');
+      if (mobileGreetingEl) mobileGreetingEl.textContent = `Hallo, ${currentUser.nama || 'Pengguna'}`;
 
       const roleLabel = currentUser.role === 'superadmin'
         ? (currentUser.jabatan || 'Super Admin')
@@ -1958,6 +1988,63 @@
       `;
     }
 
+    function deleteLetterRequest(id) {
+      const target = letterRequests.find(r => r.id === id);
+      if (!target) return;
+      openConfirmModal('Hapus Permohonan Surat', `Yakin menghapus permohonan surat atas nama "${target.namaPemohon}"?`, () => {
+        letterRequests = letterRequests.filter(r => r.id !== id);
+        saveAllDataToLocal();
+        updateNotificationBadges();
+        renderCurrentPage();
+        showToast('Permohonan surat berhasil dihapus.', 'success');
+      });
+    }
+
+    function openPrintModal(id) {
+      const req = letterRequests.find(r => r.id === id);
+      if (!req) return;
+
+      const desaText = `Desa ${appSettings.desa || 'Makam'}`;
+      const kecText = `Kecamatan ${appSettings.kecamatan || 'Rembang'}`;
+      const kabText = `Pemerintah Kabupaten ${appSettings.kabupaten || 'Purbalingga'}`;
+      const alamatText = appSettings.alamat || `Alamat: ${desaText}, ${kecText}, Kabupaten ${appSettings.kabupaten || 'Purbalingga'}`;
+
+      document.getElementById('print-kop-logo').src = appSettings.logoUrl || DEFAULT_SETTINGS.logoUrl;
+      document.getElementById('print-kop-kab').textContent = kabText;
+      document.getElementById('print-kop-kec').textContent = kecText;
+      document.getElementById('print-kop-desa').textContent = desaText;
+      document.getElementById('print-kop-alamat').textContent = alamatText;
+
+      document.getElementById('print-letter-title').textContent = (req.templateNama || 'SURAT KETERANGAN').toUpperCase();
+      document.getElementById('print-letter-number').textContent = `Nomor: ${req.nomorSurat || '470 / ... / DS / 2026'}`;
+      document.getElementById('print-letter-body').innerHTML = (req.customBody || '')
+        .split('\n')
+        .map(line => `<p>${escapeHTML(line) || '&nbsp;'}</p>`)
+        .join('');
+
+      document.getElementById('print-date-city').textContent = `${appSettings.desa || 'Makam'}, ${formatCleanDate(req.tanggal)}`;
+      document.getElementById('print-signer-head').textContent = `Kepala ${desaText}`;
+      const signerRole = appSettings.signerRole || 'Kepala Desa';
+      const signerTitleEl = document.getElementById('print-signer-title');
+      if (signerRole && signerRole !== 'Kepala Desa') {
+        signerTitleEl.textContent = appSettings.signerTitle || `a.n. ${signerRole}`;
+      } else {
+        signerTitleEl.textContent = '';
+      }
+      document.getElementById('print-signer-name').textContent = (appSettings.kades || `KEPALA ${desaText.toUpperCase()}`).toUpperCase();
+
+      const modal = document.getElementById('print-preview-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closePrintModal() {
+      const modal = document.getElementById('print-preview-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
     function openNewRequestModal() {
       document.getElementById('req-edit-id').value = '';
       document.getElementById('req-keperluan').value = '';
@@ -2029,158 +2116,136 @@
 
     function submitLetterRequest(e) {
       e.preventDefault();
-      const editId = document.getElementById('req-edit-id').value;
-      const nik = document.getElementById('req-pemohon-nik').value;
-      const tplId = document.getElementById('req-template-id').value;
-      const res = residents.find(r => String(r.nik) === String(nik));
-      const tpl = letterTemplates.find(t => t.id === tplId);
-      if (!res || !tpl) return;
+      if (isSubmittingLetter) return;
+      isSubmittingLetter = true;
 
-      const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-      const payload = {
-        id: editId || `req-${Date.now()}`,
-        tanggal: editId ? (letterRequests.find(r => r.id === editId)?.tanggal || today) : today,
-        nik: res.nik,
-        namaPemohon: res.nama,
-        rt: res.rt,
-        rw: res.rw,
-        templateId: tpl.id,
-        templateNama: tpl.nama,
-        keperluan: document.getElementById('req-keperluan').value.trim(),
-        customBody: document.getElementById('req-custom-body').value,
-        status: currentUser.role === 'warga' ? 'Menunggu Verifikasi' : document.getElementById('req-status').value,
-        nomorSurat: document.getElementById('req-nomor-surat').value.trim()
-      };
+      try {
+        const editId = document.getElementById('req-edit-id').value;
+        const nik = document.getElementById('req-pemohon-nik').value;
+        const tplId = document.getElementById('req-template-id').value;
+        const res = residents.find(r => String(r.nik) === String(nik));
+        const tpl = letterTemplates.find(t => t.id === tplId);
+        if (!res || !tpl) return;
 
-      if (editId) {
-        const idx = letterRequests.findIndex(r => r.id === editId);
-        if (idx !== -1) letterRequests[idx] = payload;
-        showToast('Permohonan surat diperbarui!', 'success');
-      } else {
-        letterRequests.unshift(payload);
-        playTingTongSound();
-        showToast('Permohonan surat berhasil dikirim!', 'success');
-      }
+        const keperluanVal = document.getElementById('req-keperluan').value.trim();
+        const customBodyVal = document.getElementById('req-custom-body').value;
+        const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 
-      saveAllDataToLocal();
-      closeRequestModal();
-      updateNotificationBadges();
-      renderCurrentPage();
-    }
+        if (!editId) {
+          const alreadyExists = letterRequests.some(r =>
+            String(r.nik) === String(res.nik) &&
+            String(r.templateId) === String(tpl.id) &&
+            String(r.keperluan || '').trim().toLowerCase() === keperluanVal.toLowerCase() &&
+            r.status === 'Menunggu Verifikasi'
+          );
+          if (alreadyExists) {
+            showToast('Permohonan surat yang sama sudah tercatat di database dan sedang diproses.', 'info');
+            closeRequestModal();
+            return;
+          }
+        }
 
-    function deleteLetterRequest(id) {
-      openConfirmModal('Hapus Permohonan Surat', 'Yakin ingin menghapus data permohonan surat ini?', () => {
-        letterRequests = letterRequests.filter(r => r.id !== id);
+        const payload = {
+          id: editId || `req-${Date.now()}`,
+          tanggal: editId ? (letterRequests.find(r => r.id === editId)?.tanggal || today) : today,
+          nik: res.nik,
+          namaPemohon: res.nama,
+          rt: res.rt,
+          rw: res.rw,
+          templateId: tpl.id,
+          templateNama: tpl.nama,
+          keperluan: keperluanVal,
+          customBody: customBodyVal,
+          status: currentUser.role === 'warga' ? 'Menunggu Verifikasi' : document.getElementById('req-status').value,
+          nomorSurat: document.getElementById('req-nomor-surat').value.trim()
+        };
+
+        if (editId) {
+          const idx = letterRequests.findIndex(r => r.id === editId);
+          if (idx !== -1) letterRequests[idx] = payload;
+          showToast('Permohonan surat diperbarui!', 'success');
+        } else {
+          letterRequests.unshift(payload);
+          letterRequests = deduplicateById(letterRequests, 'id');
+          playTingTongSound();
+          showToast('Permohonan surat berhasil dikirim!', 'success');
+        }
+
         saveAllDataToLocal();
+        closeRequestModal();
         updateNotificationBadges();
         renderCurrentPage();
-        showToast('Permohonan surat dihapus.', 'success');
-      });
-    }
-
-    function openPrintModal(reqId) {
-      const req = letterRequests.find(r => r.id === reqId);
-      if (!req) return;
-      const tpl = letterTemplates.find(t => t.id === req.templateId);
-
-      document.getElementById('print-kop-logo').src = appSettings.logoUrl || DEFAULT_SETTINGS.logoUrl;
-      document.getElementById('print-kop-kab').textContent = `Pemerintah Kabupaten ${appSettings.kabupaten || 'Purbalingga'}`;
-      document.getElementById('print-kop-kec').textContent = `Kecamatan ${appSettings.kecamatan || 'Rembang'}`;
-      document.getElementById('print-kop-desa').textContent = `Desa ${appSettings.desa || 'Makam'}`;
-      document.getElementById('print-kop-alamat').textContent = `Alamat: ${appSettings.alamat || 'Desa Makam, Kecamatan Rembang, Kabupaten Purbalingga'}`;
-
-      document.getElementById('print-letter-title').textContent = (req.templateNama || 'SURAT KETERANGAN').toUpperCase();
-      document.getElementById('print-letter-number').textContent = `Nomor: ${req.nomorSurat || `${tpl?.kode || '470'} / ... / DS / ${new Date().getFullYear()}`}`;
-      document.getElementById('print-letter-body').innerHTML = escapeHTML(req.customBody || '').replace(/\n/g, '<br/>');
-
-      const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-      document.getElementById('print-date-city').textContent = `${appSettings.desa || 'Makam'}, ${todayStr}`;
-      document.getElementById('print-signer-head').textContent = `Kepala Desa ${appSettings.desa || 'Makam'}`;
-
-      const signerTitleEl = document.getElementById('print-signer-title');
-      if (appSettings.signerRole && appSettings.signerRole !== 'Kepala Desa') {
-        signerTitleEl.textContent = appSettings.signerTitle || `a.n. ${appSettings.signerRole}`;
-      } else {
-        signerTitleEl.textContent = '';
+      } finally {
+        setTimeout(() => { isSubmittingLetter = false; }, 600);
       }
-      document.getElementById('print-signer-name').textContent = (appSettings.kades || 'KEPALA DESA MAKAM').toUpperCase();
-
-      const modal = document.getElementById('print-preview-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closePrintModal() {
-      const modal = document.getElementById('print-preview-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
     }
 
     function renderBantuanPage() {
       const container = document.getElementById('main-content');
       const scopedRes = getScopedResidents();
-      const filteredSelectRes = scopedRes.filter(r => {
-        if (!bantuanResidentSearchQuery.trim()) return true;
-        const q = bantuanResidentSearchQuery.toLowerCase();
-        return String(r.nama).toLowerCase().includes(q) || String(r.nik).includes(q);
-      });
-      const penerimaList = scopedRes.filter(r => Array.isArray(r.bantuan) && r.bantuan.length > 0);
+      const filteredSelectRes = bantuanResidentSearchQuery.trim()
+        ? scopedRes.filter(r =>
+            String(r.nama).toLowerCase().includes(bantuanResidentSearchQuery.toLowerCase()) ||
+            String(r.nik).includes(bantuanResidentSearchQuery)
+          )
+        : scopedRes;
+
+      const recipientsList = scopedRes.filter(r => Array.isArray(r.bantuan) && r.bantuan.length > 0);
 
       container.innerHTML = `
         <div class="ui-card p-4 border border-slate-200/70">
           <h3 class="text-sm font-bold text-slate-900 mb-3">Tambah Penerima Bantuan Sosial</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <form onsubmit="assignBantuanToResident(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Cari Warga (Nama / NIK)</label>
-              <input type="text" id="bantuan-resident-search" value="${escapeHTML(bantuanResidentSearchQuery)}" oninput="bantuanResidentSearchQuery=this.value; renderBantuanPage()" placeholder="Ketik nama / NIK..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              <input type="text" id="bantuan-resident-search" value="${escapeHTML(bantuanResidentSearchQuery)}" oninput="filterBantuanResidentSelect(this.value)" placeholder="Ketik nama atau NIK..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Pilih Warga (${filteredSelectRes.length})</label>
-              <select id="bantuan-resident-nik" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
-                ${filteredSelectRes.map(r => `<option value="${escapeHTML(r.nik)}">${escapeHTML(r.nama)} - RT ${escapeHTML(r.rt)}</option>`).join('') || `<option value="">Tidak ada warga cocok</option>`}
+              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Pilih Warga (${filteredSelectRes.length}) *</label>
+              <select id="bantuan-resident-nik" required class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
+                ${filteredSelectRes.map(r => `<option value="${escapeHTML(r.nik)}">${escapeHTML(r.nama)} (RT ${escapeHTML(r.rt)} - ${escapeHTML(r.nik)})</option>`).join('') || `<option value="">Warga tidak ditemukan</option>`}
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Jenis Program Bantuan</label>
-              <select id="bantuan-program-select" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
+              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Program Bantuan *</label>
+              <select id="bantuan-program-select" required class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
                 ${bantuanTypes.map(b => `<option value="${escapeHTML(b)}">${escapeHTML(b)}</option>`).join('')}
               </select>
             </div>
             <div class="flex items-end">
-              <button type="button" onclick="assignBantuanToResident()" class="w-full h-9 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Tambahkan Bantuan</button>
+              <button type="submit" class="w-full h-9 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">+ Tetapkan Bantuan</button>
             </div>
-          </div>
+          </form>
         </div>
 
         <div class="ui-card p-4 border border-slate-200/70">
-          <h3 class="text-sm font-bold text-slate-900 mb-3">Daftar Warga Penerima Bantuan (${penerimaList.length})</h3>
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Daftar Warga Penerima Bantuan (${recipientsList.length})</h3>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="text-slate-600">
                   <th>Nama Warga</th>
+                  <th>NIK</th>
                   <th>RT / RW</th>
                   <th>Program Bantuan Diterima</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${penerimaList.map(r => `
+                ${recipientsList.map(r => `
                   <tr>
-                    <td>
-                      <div class="font-bold text-slate-900">${escapeHTML(r.nama)}</div>
-                      <div class="text-[11px] font-mono text-slate-400">${escapeHTML(r.nik)}</div>
-                    </td>
+                    <td class="font-bold text-slate-900">${escapeHTML(r.nama)}</td>
+                    <td class="font-mono text-xs">${escapeHTML(r.nik)}</td>
                     <td>RT ${escapeHTML(r.rt)} / RW ${escapeHTML(r.rw)}</td>
                     <td class="space-x-1 space-y-1">
-                      ${r.bantuan.map(b => `
-                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold">
-                          ${escapeHTML(b)}
-                          <button type="button" onclick="removeBantuanFromResident('${escapeHTML(r.nik)}', '${escapeHTML(b)}')" class="text-rose-500 hover:text-rose-700 font-bold ml-1">&times;</button>
+                      ${(r.bantuan || []).map(prog => `
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold">
+                          ${escapeHTML(prog)}
+                          <button type="button" onclick="removeBantuanFromResident('${escapeHTML(r.nik)}', '${escapeHTML(prog)}')" class="text-rose-500 hover:text-rose-700 font-bold ml-1" title="Hapus">×</button>
                         </span>
                       `).join('')}
                     </td>
                   </tr>
-                `).join('') || `<tr><td colspan="3" class="text-center text-slate-400 py-6 text-xs">Belum ada warga penerima bantuan tercatat.</td></tr>`}
+                `).join('') || `<tr><td colspan="4" class="text-center text-slate-400 py-6 text-xs">Belum ada data penerima bantuan.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -2188,23 +2253,38 @@
       `;
     }
 
-    function assignBantuanToResident() {
+    function filterBantuanResidentSelect(val) {
+      bantuanResidentSearchQuery = val;
+      const selectEl = document.getElementById('bantuan-resident-nik');
+      if (!selectEl) return;
+      const scopedRes = getScopedResidents();
+      const filtered = val.trim()
+        ? scopedRes.filter(r =>
+            String(r.nama).toLowerCase().includes(val.toLowerCase()) ||
+            String(r.nik).includes(val)
+          )
+        : scopedRes;
+      selectEl.innerHTML = filtered.map(r => `<option value="${escapeHTML(r.nik)}">${escapeHTML(r.nama)} (RT ${escapeHTML(r.rt)} - ${escapeHTML(r.nik)})</option>`).join('') || `<option value="">Warga tidak ditemukan</option>`;
+    }
+
+    function assignBantuanToResident(e) {
+      e.preventDefault();
       const nik = document.getElementById('bantuan-resident-nik')?.value;
       const program = document.getElementById('bantuan-program-select')?.value;
       const res = residents.find(r => String(r.nik) === String(nik));
       if (!res || !program) {
-        showToast('Pilih warga dan jenis bantuan terlebih dahulu.', 'error');
+        showToast('Pilih warga dan program bantuan terlebih dahulu.', 'error');
         return;
       }
       if (!Array.isArray(res.bantuan)) res.bantuan = [];
       if (!res.bantuan.includes(program)) {
         res.bantuan.push(program);
         saveAllDataToLocal();
-        renderBantuanPage();
-        showToast(`Bantuan ${program} ditambahkan untuk ${res.nama}.`, 'success');
+        showToast(`${res.nama} ditambahkan sebagai penerima ${program}.`, 'success');
       } else {
         showToast(`${res.nama} sudah terdaftar pada program ${program}.`, 'info');
       }
+      renderBantuanPage();
     }
 
     function removeBantuanFromResident(nik, program) {
@@ -2638,7 +2718,7 @@
           }
           if (Array.isArray(data.residents)) {
             if (data.residents.length > 0 || !silent) {
-              residents = data.residents.map(r => ({
+              residents = deduplicateById(data.residents.map(r => ({
                 ...r,
                 nik: String(r.nik || ''),
                 kk: String(r.kk || ''),
@@ -2649,39 +2729,49 @@
                 bantuan: typeof r.bantuan === 'string' && r.bantuan.trim()
                   ? r.bantuan.split(',').map(s => s.trim()).filter(Boolean)
                   : (Array.isArray(r.bantuan) ? r.bantuan : [])
-              }));
+              })), 'nik');
               localStorage.setItem(STORAGE_KEYS.RESIDENTS, JSON.stringify(residents));
             }
           }
           if (Array.isArray(data.templates) && data.templates.length > 0) {
-            letterTemplates = data.templates;
+            letterTemplates = deduplicateById(data.templates, 'id');
             localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(letterTemplates));
           }
           if (Array.isArray(data.requests)) {
             if (data.requests.length > 0 || !silent) {
-              letterRequests = data.requests.map(req => ({
+              letterRequests = deduplicateById(data.requests.map(req => ({
                 ...req,
                 tanggal: formatCleanDate(req.tanggal),
                 nik: String(req.nik || ''),
                 rt: String(req.rt || '').padStart(2, '0'),
                 rw: String(req.rw || '').padStart(2, '0')
-              }));
+              })), 'id');
               localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(letterRequests));
             }
           }
           if (Array.isArray(data.giatGroups)) {
             if (data.giatGroups.length > 0 || !silent) {
-              giatGroups = data.giatGroups.map(g => ({
+              giatGroups = deduplicateById(data.giatGroups.map(g => ({
                 ...g,
                 anggotaNiks: typeof g.anggotaNiks === 'string' && g.anggotaNiks.trim()
                   ? g.anggotaNiks.split(',').map(s => s.trim()).filter(Boolean)
                   : (Array.isArray(g.anggotaNiks) ? g.anggotaNiks : [])
-              }));
+              })), 'id');
               localStorage.setItem(STORAGE_KEYS.GIAT_GROUPS, JSON.stringify(giatGroups));
             }
           }
+          const currentSnapshotHash = JSON.stringify({
+            residents,
+            letterRequests,
+            letterTemplates,
+            giatGroups,
+            appSettings
+          });
+          const hasDataChanged = currentSnapshotHash !== lastPulledSnapshotHash;
+          lastPulledSnapshotHash = currentSnapshotHash;
+
           updateNotificationBadges();
-          refreshViewSafelyAfterSync();
+          refreshViewSafelyAfterSync(hasDataChanged);
           if (!silent) showToast('Konfigurasi & data terbaru berhasil dibaca dari Spreadsheet!', 'success');
         }
       } catch (err) {
@@ -2691,32 +2781,46 @@
 
     async function pushToGoogleAppScript(silent = false) {
       if (!appScriptUrl) return;
+      const cleanResidents = deduplicateById(residents, 'nik');
+      const cleanRequests = deduplicateById(letterRequests, 'id');
+      const cleanTemplates = deduplicateById(letterTemplates, 'id');
+      const cleanGiat = deduplicateById(giatGroups, 'id');
+      const cleanSuperAdmins = deduplicateById(superAdmins, 'id');
+
+      const bodyObject = {
+        config: {
+          appScriptUrl,
+          spreadsheetUrl,
+          dusun: appSettings.dusun,
+          desa: appSettings.desa,
+          kecamatan: appSettings.kecamatan,
+          kabupaten: appSettings.kabupaten,
+          kadus: appSettings.kadus,
+          kades: appSettings.kades,
+          signerTitle: appSettings.signerTitle,
+          alamat: appSettings.alamat,
+          logoUrl: appSettings.logoUrl
+        },
+        superAdmins: cleanSuperAdmins,
+        residents: cleanResidents,
+        templates: cleanTemplates,
+        requests: cleanRequests,
+        giatGroups: cleanGiat
+      };
+
+      const payloadHash = JSON.stringify(bodyObject);
+      if (silent && payloadHash === lastSyncedPayloadHash) {
+        return;
+      }
+
       try {
         await fetch(appScriptUrl, {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            config: {
-              appScriptUrl,
-              spreadsheetUrl,
-              dusun: appSettings.dusun,
-              desa: appSettings.desa,
-              kecamatan: appSettings.kecamatan,
-              kabupaten: appSettings.kabupaten,
-              kadus: appSettings.kadus,
-              kades: appSettings.kades,
-              signerTitle: appSettings.signerTitle,
-              alamat: appSettings.alamat,
-              logoUrl: appSettings.logoUrl
-            },
-            superAdmins,
-            residents,
-            templates: letterTemplates,
-            requests: letterRequests,
-            giatGroups
-          })
+          body: payloadHash
         });
+        lastSyncedPayloadHash = payloadHash;
         if (!silent) showToast('Link database & data berhasil disimpan ke Spreadsheet!', 'success');
       } catch (err) {
         if (!silent) showToast('Gagal terhubung ke URL Apps Script.', 'error');
@@ -2831,6 +2935,3 @@
   </script>
 </body>
 </html>
-```
-
-The syntax error (`Unexpected token 'var'`) and missing runtime references (`handleLogin`, `enterApplication`, `navigateTo`, etc.) in `index.html` have been resolved.
