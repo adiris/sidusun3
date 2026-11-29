@@ -1717,6 +1717,8 @@
       }
 
       const totalJiwa = scopedRes.length;
+      const allDusunResidents = Array.isArray(residents) ? residents : scopedRes;
+      const totalDusunJiwa = allDusunResidents.length;
       const uniqueKks = new Set(scopedRes.map(r => String(r.kk || '').trim()).filter(Boolean)).size;
       const maleCount = scopedRes.filter(r => r.jk === 'Laki-laki').length;
       const femaleCount = scopedRes.filter(r => r.jk === 'Perempuan').length;
@@ -1724,7 +1726,7 @@
       const femalePct = totalJiwa > 0 ? 100 - malePct : 0;
 
       // Gunakan seluruh data penduduk (residents) untuk grafik sebaran RT & RW agar semua RT di tiap RW terbaca akurat (tidak 0)
-      const allChartResidents = Array.isArray(residents) ? residents : scopedRes;
+      const allChartResidents = allDusunResidents;
       const rwGroupMap = new Map();
       const ensureRwGroup = (rwKey, rtList = []) => {
         const cleanRw = String(rwKey || '').replace(/^'/, '').trim().padStart(2, '0');
@@ -1766,118 +1768,266 @@
 
       const allRtCounts = rwChartSections.flatMap(sec => sec.rts.map(x => x.count));
       const maxRtCount = Math.max(1, ...allRtCounts);
-      const totalAllRtCount = rwChartSections.reduce((sum, sec) => sum + sec.rts.length, 0);
       const rwSubtitleLabel = rwChartSections.map(sec => `RW ${sec.rw} (RT ${sec.rts[0]?.rt || '01'}–${sec.rts[sec.rts.length - 1]?.rt || '01'})`).join(' & ');
 
-      let ageGroups = { anak: 0, remaja: 0, produktif: 0, lansia: 0 };
-      const jobMap = {};
+      const userRtNorm = String(currentUser.rt || '').replace(/^'/, '').trim().padStart(2, '0');
+      const userRwNorm = String(currentUser.rw || '').replace(/^'/, '').trim().padStart(2, '0');
+      const totalCardFooterHtml = currentUser.role === 'admin_rt'
+        ? `<div class="mt-1.5 pt-1.5 border-t border-slate-100 text-[10px] text-slate-600">
+             <span class="font-bold text-indigo-700">Wilayah Anda (RT ${escapeHTML(userRtNorm)} / RW ${escapeHTML(userRwNorm)}):</span>
+             <strong class="text-slate-900">${totalJiwa} Jiwa</strong>
+           </div>`
+        : `<p class="text-[11px] text-slate-500 mt-2">Seluruh Wilayah ${escapeHTML(appSettings.dusun || 'Dusun 2')}</p>`;
+
+      // Hitung Kelompok Usia (berdasarkan scope wilayah user)
+      const ageGroups = [
+        { label: 'Balita & Anak (0–12 th)', count: 0, color: 'bg-sky-500' },
+        { label: 'Remaja (13–17 th)', count: 0, color: 'bg-indigo-500' },
+        { label: 'Usia Produktif (18–59 th)', count: 0, color: 'bg-emerald-500' },
+        { label: 'Lansia (60+ th)', count: 0, color: 'bg-amber-500' }
+      ];
+      let unknownAgeCount = 0;
       scopedRes.forEach(r => {
         const age = calculateAgeFromDob(r.tglLahir);
-        if (age !== null) {
-          if (age <= 12) ageGroups.anak++;
-          else if (age <= 21) ageGroups.remaja++;
-          else if (age <= 59) ageGroups.produktif++;
-          else ageGroups.lansia++;
+        if (age === null) {
+          unknownAgeCount++;
+        } else if (age <= 12) {
+          ageGroups[0].count++;
+        } else if (age <= 17) {
+          ageGroups[1].count++;
+        } else if (age <= 59) {
+          ageGroups[2].count++;
         } else {
-          ageGroups.produktif++;
+          ageGroups[3].count++;
         }
-        const job = String(r.pekerjaan || 'Lainnya').trim() || 'Lainnya';
-        jobMap[job] = (jobMap[job] || 0) + 1;
       });
-      const topJobs = Object.entries(jobMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      if (unknownAgeCount > 0) {
+        ageGroups.push({ label: 'Tgl Lahir Belum Diisi', count: unknownAgeCount, color: 'bg-slate-400' });
+      }
+      const maxAgeCount = Math.max(1, ...ageGroups.map(a => a.count));
+
+      // Hitung Top Pekerjaan Warga
+      const jobMap = new Map();
+      scopedRes.forEach(r => {
+        const job = String(r.pekerjaan || '').trim() || 'Belum Diisi';
+        jobMap.set(job, (jobMap.get(job) || 0) + 1);
+      });
+      const topJobs = Array.from(jobMap.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([label, count]) => ({ label, count }));
+      const maxJobCount = Math.max(1, ...topJobs.map(j => j.count));
+
+      // Hitung stroke dasharray untuk Diagram Lingkaran (Donut SVG) Laki-laki vs Perempuan
+      const circleRadius = 40;
+      const circleCircumference = 2 * Math.PI * circleRadius;
+      const maleDash = totalJiwa > 0 ? (maleCount / totalJiwa) * circleCircumference : 0;
+      const femaleDash = totalJiwa > 0 ? (femaleCount / totalJiwa) * circleCircumference : 0;
+
+      // Hitung Statistik Warga Aktif Pengajuan Permohonan Surat berdasarkan RT & RW
+      const activeLetterStatMap = new Map();
+      scopedReqs.forEach(req => {
+        const reqRt = String(req.rt || '').replace(/^'/, '').trim().padStart(2, '0');
+        const reqRw = String(req.rw || '').replace(/^'/, '').trim().padStart(2, '0');
+        if (!reqRt || reqRt === '00') return;
+        const key = `${reqRt}-${reqRw || '00'}`;
+        if (!activeLetterStatMap.has(key)) {
+          activeLetterStatMap.set(key, { rt: reqRt, rw: reqRw || '-', totalSurat: 0, wargaSet: new Set() });
+        }
+        const entry = activeLetterStatMap.get(key);
+        entry.totalSurat += 1;
+        if (req.nik) entry.wargaSet.add(String(req.nik).trim());
+        else if (req.namaPemohon) entry.wargaSet.add(String(req.namaPemohon).trim());
+      });
+      const activeLetterByRtRw = Array.from(activeLetterStatMap.values())
+        .sort((a, b) => a.rw.localeCompare(b.rw) || a.rt.localeCompare(b.rt));
+      const totalWargaAjukanSurat = new Set(
+        scopedReqs.map(req => String(req.nik || req.namaPemohon || '').trim()).filter(Boolean)
+      ).size;
 
       const pendingReqs = scopedReqs.filter(r => r.status === 'Menunggu Verifikasi');
-      const hasPendingSurat = pendingReqs.length > 0;
-      const bantuanRecipientsCount = scopedRes.filter(r => {
-        const b = Array.isArray(r.bantuan) ? r.bantuan : (r.bantuan ? String(r.bantuan).split(',').filter(Boolean) : []);
-        return b.length > 0;
+      const activeBantuanCount = scopedRes.filter(r => {
+        const list = Array.isArray(r.bantuan) ? r.bantuan : (r.bantuan ? String(r.bantuan).split(',').map(s => s.trim()).filter(Boolean) : []);
+        return list.length > 0;
       }).length;
 
       container.innerHTML = `
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div class="ui-card ui-card-hover p-4 border border-slate-200/70">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase text-slate-400">Total Penduduk</span>
+              <span class="text-[11px] font-bold uppercase text-slate-400">Total Penduduk Dusun</span>
               <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></span>
             </div>
-            <p class="text-2xl font-extrabold text-slate-900 mt-2">${totalJiwa} <span class="text-xs font-semibold text-slate-400">Jiwa</span></p>
-            <p class="text-[11px] text-slate-500 mt-1">Tersebar di ${totalAllRtCount} wilayah RT (${rwChartSections.map(s => 'RW ' + s.rw).join(' & ')})</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1.5">${totalDusunJiwa} <span class="text-xs font-semibold text-slate-400">Jiwa</span></p>
+            ${totalCardFooterHtml}
           </div>
 
           <div class="ui-card ui-card-hover p-4 border border-slate-200/70">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase text-slate-400">Kepala Keluarga</span>
+              <span class="text-[11px] font-bold uppercase text-slate-400">Kepala Keluarga (${currentUser.role === 'admin_rt' ? 'RT ' + escapeHTML(userRtNorm) : 'Dusun'})</span>
               <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="home" class="w-4 h-4"></i></span>
             </div>
-            <p class="text-2xl font-extrabold text-slate-900 mt-2">${uniqueKks} <span class="text-xs font-semibold text-slate-400">KK</span></p>
-            <p class="text-[11px] text-slate-500 mt-1">Rata-rata ${uniqueKks > 0 ? (totalJiwa / uniqueKks).toFixed(1) : 0} jiwa / KK</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1.5">${uniqueKks} <span class="text-xs font-semibold text-slate-400">KK</span></p>
+            <p class="text-[11px] text-slate-500 mt-2">Wilayah Aktif: <strong class="text-emerald-700">${totalJiwa} Jiwa</strong></p>
           </div>
 
-          <div onclick="navigateTo('permohonan')" class="cursor-pointer ui-card ui-card-hover p-4 border ${hasPendingSurat ? 'border-amber-300 bg-gradient-to-br from-amber-50/90 via-white to-orange-50/70 ring-1 ring-amber-200/70' : 'border-slate-200/70'}">
+          <div onclick="navigateTo('permohonan')" class="ui-card ui-card-hover p-4 border ${pendingReqs.length > 0 ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200/70'} cursor-pointer">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase ${hasPendingSurat ? 'text-amber-700' : 'text-slate-400'}">Surat Masuk</span>
-              <span class="relative w-8 h-8 rounded-xl ${hasPendingSurat ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/30' : 'bg-amber-50 text-amber-600'} flex items-center justify-center">
-                <i data-lucide="bell-ring" class="w-4 h-4 ${hasPendingSurat ? 'animate-bell-ring' : ''}"></i>
-                ${hasPendingSurat ? `<span class="absolute -top-1 -right-1 flex h-2.5 w-2.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span></span>` : ''}
+              <span class="text-[11px] font-bold uppercase text-amber-700">Surat Masuk</span>
+              <span class="relative w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                <i data-lucide="bell" class="w-4 h-4 ${pendingReqs.length > 0 ? 'animate-bell-ring' : ''}"></i>
+                ${pendingReqs.length > 0 ? '<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>' : ''}
               </span>
             </div>
-            <p class="text-2xl font-extrabold text-amber-600 mt-2">${pendingReqs.length} <span class="text-xs font-semibold text-slate-400">Antrean</span></p>
-            ${hasPendingSurat ? `
-              <div id="dashboard-surat-masuk-ticker" class="mt-1.5 px-2 py-1 rounded-lg bg-amber-100/80 border border-amber-200/80 text-[10px] font-bold text-amber-900 animate-applicant-blink truncate" title="${escapeHTML(pendingReqs.map(r => `${r.namaPemohon} (${r.templateNama})`).join(', '))}">
-                Pemohon: ${escapeHTML(pendingReqs[0].namaPemohon)} • ${escapeHTML(pendingReqs[0].templateNama)}
-              </div>
-            ` : `
-              <p class="text-[11px] text-slate-500 mt-1">Tidak ada antrean surat baru (${scopedReqs.length} total)</p>
-            `}
+            <p class="text-2xl font-extrabold text-slate-900 mt-1.5">${pendingReqs.length} <span class="text-xs font-semibold text-slate-400">Antrean</span></p>
+            <div id="dashboard-pending-applicant-info" class="text-[11px] mt-1.5 truncate font-semibold ${pendingReqs.length > 0 ? 'text-amber-800 animate-applicant-blink' : 'text-slate-400'}">
+              ${pendingReqs.length > 0
+                ? `${escapeHTML(pendingReqs[0].namaPemohon)} • ${escapeHTML(pendingReqs[0].templateNama)}`
+                : 'Tidak ada permohonan surat baru'}
+            </div>
           </div>
 
-          <div class="ui-card ui-card-hover p-4 border border-slate-200/70">
+          <div onclick="navigateTo('bantuan')" class="ui-card ui-card-hover p-4 border border-slate-200/70 cursor-pointer">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-bold uppercase text-slate-400">Penerima Bantuan</span>
               <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><i data-lucide="heart-handshake" class="w-4 h-4"></i></span>
             </div>
-            <p class="text-2xl font-extrabold text-teal-700 mt-2">${bantuanRecipientsCount} <span class="text-xs font-semibold text-slate-400">Warga</span></p>
-            <p class="text-[11px] text-slate-500 mt-1">${bantuanTypes.length} program bantuan aktif</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1.5">${activeBantuanCount} <span class="text-xs font-semibold text-slate-400">Warga</span></p>
+            <p class="text-[11px] text-slate-500 mt-2">${bantuanTypes.length} Program Bantuan Aktif</p>
           </div>
         </div>
 
-        <!-- GRAFIK STATISTIK KEPENDUDUKAN -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div class="lg:col-span-5 ui-card p-4 border border-slate-200/70 flex flex-col justify-between gap-2.5">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i> Grafik Sebaran Warga per RT & RW
-              </h3>
-              <p class="text-[11px] text-slate-500 mt-0.5">Rekap seluruh RT di tiap RW: ${escapeHTML(rwSubtitleLabel)}</p>
+          <!-- DIAGRAM BATANG SEBARAN WARGA PER RT & RW (DIPERKECIL & RINGKAS) -->
+          <div class="lg:col-span-7 ui-card p-3.5 sm:p-4 border border-slate-200/70 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Diagram Batang Sebaran Warga per RT & RW</h3>
+                <p class="text-[10px] text-slate-500">${escapeHTML(rwSubtitleLabel || 'Seluruh Wilayah RT/RW Dusun')}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">Total ${totalDusunJiwa} Jiwa</span>
             </div>
 
-            <div class="space-y-2 max-h-[265px] overflow-y-auto pr-0.5">
-              ${rwChartSections.map((sec, secIdx) => {
-                const isEven = secIdx % 2 === 0;
-                const boxStyle = isEven ? 'bg-indigo-50/50 border-indigo-100' : 'bg-emerald-50/50 border-emerald-100';
-                const titleStyle = isEven ? 'text-indigo-800' : 'text-emerald-800';
-                const badgeStyle = isEven ? 'text-indigo-700 border-indigo-100' : 'text-emerald-700 border-emerald-100';
-                const barGradient = isEven ? 'from-brand-600 to-indigo-500' : 'from-emerald-600 to-teal-500';
-                const firstRt = sec.rts[0]?.rt || '01';
-                const lastRt = sec.rts[sec.rts.length - 1]?.rt || '01';
-                return `
-                  <div class="p-2.5 ${boxStyle} rounded-xl border">
-                    <div class="flex items-center justify-between mb-1.5">
-                      <span class="text-[10px] font-extrabold uppercase tracking-wider ${titleStyle}">Wilayah RW ${escapeHTML(sec.rw)} (RT ${escapeHTML(firstRt)} – RT ${escapeHTML(lastRt)})</span>
-                      <span class="text-[10px] font-bold ${badgeStyle} bg-white px-2 py-0.5 rounded-full border">${sec.totalRwJiwa} Jiwa</span>
-                    </div>
-                    <div class="flex items-end justify-around gap-1.5 h-24 pt-3 px-1.5 bg-white/80 rounded-lg border border-slate-100">
-                      ${sec.rts.map(item => {
-                        const heightPct = item.count > 0 ? Math.max(18, Math.round((item.count / maxRtCount) * 100)) : 8;
-                        const isCurrentUserRt = currentUser.role === 'admin_rt' && String(currentUser.rt).padStart(2, '0') === item.rt && String(currentUser.rw).padStart(2, '0') === item.rw;
-                        return `
-                          <div class="flex-1 flex flex-col items-center justify-end h-full min-w-0">
-                            <span class="text-[10px] font-extrabold ${isCurrentUserRt ? 'text-brand-700' : 'text-slate-800'} leading-none mb-1">${item.count}</span>
-                            <div class="w-full max-w-[30px] rounded-t-md bg-gradient-to-t ${barGradient} ${isCurrentUserRt ? 'ring-2 ring-amber-400' : ''} transition-all duration-500" style="height: ${heightPct}%"></div>
-                            <span class="text-[9px] font-bold ${isCurrentUserRt ? 'text-brand-700 underline' : 'text-slate-600'} mt-1 pb-0.5 whitespace-nowrap">RT ${escapeHTML(item.rt)}</span>
+            <div class="space-y-2.5">
+              ${rwChartSections.map(sec => `
+                <div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] font-extrabold text-slate-800">Wilayah RW ${escapeHTML(sec.rw)}</span>
+                    <span class="text-[10px] font-bold text-indigo-600">${sec.totalRwJiwa} Jiwa</span>
+                  </div>
+                  <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5 items-end pt-1 border-b border-slate-200/80 pb-1.5">
+                    ${sec.rts.map(item => {
+                      const barHeightPct = item.count > 0 ? Math.max(16, Math.round((item.count / maxRtCount) * 100)) : 8;
+                      const isOwn = currentUser.role === 'admin_rt' &&
+                        userRtNorm === item.rt &&
+                        userRwNorm === item.rw;
+                      return `
+                        <div class="flex flex-col items-center gap-1">
+                          <span class="text-[10px] font-extrabold leading-none ${isOwn ? 'text-indigo-700' : 'text-slate-800'}">${item.count}</span>
+                          <div class="w-full max-w-[26px] h-16 bg-slate-200/70 rounded-t-md flex items-end justify-center p-0.5 overflow-hidden">
+                            <div class="w-full rounded-t-xs transition-all duration-500 ${isOwn ? 'bg-gradient-to-t from-indigo-700 to-indigo-500 ring-1 ring-indigo-300' : 'bg-gradient-to-t from-brand-600 to-sky-400'}" style="height: ${barHeightPct}%" title="RT ${escapeHTML(item.rt)} / RW ${escapeHTML(item.rw)}: ${item.count} Jiwa"></div>
                           </div>
-                        `;
-                      }).join('')}
+                          <span class="text-[9px] font-bold px-1 py-0.2 rounded leading-tight ${isOwn ? 'bg-indigo-600 text-white' : 'text-slate-600'}">RT ${escapeHTML(item.rt)}</span>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- DIAGRAM LINGKARAN RASIO LAKI-LAKI & PEREMPUAN + WARGA AKTIF PENGAJUAN SURAT -->
+          <div class="lg:col-span-5 ui-card p-3.5 sm:p-4 border border-slate-200/70 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Rasio Jenis Kelamin & Pengajuan Surat</h3>
+              <p class="text-[10px] text-slate-500">Perbandingan Gender (${currentUser.role === 'admin_rt' ? 'RT ' + escapeHTML(userRtNorm) + ' / RW ' + escapeHTML(userRwNorm) : 'Seluruh Dusun'})</p>
+
+              <div class="mt-2.5 flex items-center gap-3.5">
+                <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+                  <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+                    <circle cx="50" cy="50" r="${circleRadius}" fill="transparent" stroke="#e2e8f0" stroke-width="14"></circle>
+                    ${totalJiwa > 0 ? `
+                      <circle cx="50" cy="50" r="${circleRadius}" fill="transparent" stroke="#0284c7" stroke-width="14"
+                        stroke-dasharray="${maleDash.toFixed(2)} ${circleCircumference.toFixed(2)}" stroke-dashoffset="0"></circle>
+                      <circle cx="50" cy="50" r="${circleRadius}" fill="transparent" stroke="#e11d48" stroke-width="14"
+                        stroke-dasharray="${femaleDash.toFixed(2)} ${circleCircumference.toFixed(2)}" stroke-dashoffset="-${maleDash.toFixed(2)}"></circle>
+                    ` : ''}
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span class="text-sm font-extrabold text-slate-900 leading-none">${totalJiwa}</span>
+                    <span class="text-[9px] font-semibold text-slate-400 mt-0.5">Jiwa</span>
+                  </div>
+                </div>
+
+                <div class="flex-1 space-y-1.5">
+                  <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-sky-50/70 border border-sky-100 text-[11px]">
+                    <span class="flex items-center gap-1.5 font-bold text-sky-800">
+                      <span class="w-2 h-2 rounded-full bg-sky-600"></span> Laki-laki
+                    </span>
+                    <span class="font-extrabold text-slate-900">${maleCount} (${malePct}%)</span>
+                  </div>
+                  <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-rose-50/70 border border-rose-100 text-[11px]">
+                    <span class="flex items-center gap-1.5 font-bold text-rose-800">
+                      <span class="w-2 h-2 rounded-full bg-rose-600"></span> Perempuan
+                    </span>
+                    <span class="font-extrabold text-slate-900">${femaleCount} (${femalePct}%)</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- STATISTIK WARGA AKTIF PENGAJUAN SURAT PER RT/RW -->
+              <div class="mt-3 pt-2.5 border-t border-slate-100">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11px] font-extrabold text-slate-800 flex items-center gap-1">
+                    <i data-lucide="file-check-2" class="w-3.5 h-3.5 text-amber-600"></i> Warga Aktif Pengajuan Surat (RT/RW)
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">${totalWargaAjukanSurat} Warga / ${scopedReqs.length} Surat</span>
+                </div>
+                ${activeLetterByRtRw.length === 0 ? `
+                  <p class="text-[10px] text-slate-400 italic py-1">Belum ada warga yang mengajukan permohonan surat.</p>
+                ` : `
+                  <div class="grid grid-cols-2 gap-1.5 max-h-24 overflow-y-auto pr-0.5">
+                    ${activeLetterByRtRw.map(st => `
+                      <div class="flex items-center justify-between px-2 py-1 rounded-lg bg-amber-50/60 border border-amber-200/70 text-[10px]">
+                        <span class="font-bold text-slate-700">RT ${escapeHTML(st.rt)} / RW ${escapeHTML(st.rw)}</span>
+                        <span class="font-extrabold text-amber-800">${st.wargaSet.size} Warga <span class="text-slate-400 font-semibold">(${st.totalSurat})</span></span>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-slate-100 flex flex-wrap gap-2">
+              <button type="button" onclick="navigateTo('penduduk')" class="flex-1 py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center">Kelola Penduduk</button>
+              <button type="button" onclick="navigateTo('permohonan')" class="flex-1 py-1.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold text-center">Proses Surat</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STATISTIK KELOMPOK USIA & PEKERJAAN WARGA -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Statistik Kelompok Usia</h3>
+                <p class="text-[11px] text-slate-500">Klasifikasi usia warga (${currentUser.role === 'admin_rt' ? 'RT ' + escapeHTML(userRtNorm) + ' / RW ' + escapeHTML(userRwNorm) : 'Seluruh Dusun'})</p>
+              </div>
+              <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></span>
+            </div>
+            <div class="space-y-3">
+              ${ageGroups.map(grp => {
+                const pct = totalJiwa > 0 ? Math.round((grp.count / totalJiwa) * 100) : 0;
+                const widthPct = grp.count > 0 ? Math.max(6, Math.round((grp.count / maxAgeCount) * 100)) : 0;
+                return `
+                  <div>
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                      <span class="text-slate-700">${escapeHTML(grp.label)}</span>
+                      <span class="text-slate-900">${grp.count} Jiwa <span class="text-slate-400 font-semibold">(${pct}%)</span></span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full ${grp.color} rounded-full transition-all duration-500" style="width: ${widthPct}%"></div>
                     </div>
                   </div>
                 `;
@@ -1885,254 +2035,126 @@
             </div>
           </div>
 
-          <div class="lg:col-span-3 ui-card p-4 border border-slate-200/70 flex flex-col justify-between">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-600"></i> Rasio Jenis Kelamin
-              </h3>
-              <p class="text-[11px] text-slate-500 mt-0.5">Perbandingan Laki-laki & Perempuan</p>
-            </div>
-            <div class="my-3 flex items-center justify-center">
-              <div class="w-28 h-28 rounded-full flex items-center justify-center shadow-inner" style="background: conic-gradient(#2563eb 0% ${malePct}%, #ec4899 ${malePct}% 100%);">
-                <div class="w-16 h-16 rounded-full bg-white flex flex-col items-center justify-center shadow-2xs">
-                  <span class="text-xs font-extrabold text-slate-900">${totalJiwa}</span>
-                  <span class="text-[9px] font-semibold text-slate-400">JIWA</span>
-                </div>
+          <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Statistik Pekerjaan Warga</h3>
+                <p class="text-[11px] text-slate-500">Distribusi mata pencaharian warga (${currentUser.role === 'admin_rt' ? 'RT ' + escapeHTML(userRtNorm) + ' / RW ' + escapeHTML(userRwNorm) : 'Seluruh Dusun'})</p>
               </div>
+              <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="briefcase" class="w-4 h-4"></i></span>
             </div>
-            <div class="space-y-1.5 text-xs">
-              <div class="flex items-center justify-between">
-                <span class="flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Laki-laki</span>
-                <span class="font-bold text-slate-900">${maleCount} (${malePct}%)</span>
+            ${topJobs.length === 0 ? `
+              <p class="text-xs text-slate-400 py-6 text-center">Belum ada data pekerjaan warga.</p>
+            ` : `
+              <div class="space-y-3">
+                ${topJobs.map(job => {
+                  const pct = totalJiwa > 0 ? Math.round((job.count / totalJiwa) * 100) : 0;
+                  const widthPct = job.count > 0 ? Math.max(6, Math.round((job.count / maxJobCount) * 100)) : 0;
+                  return `
+                    <div>
+                      <div class="flex justify-between text-xs font-bold mb-1">
+                        <span class="text-slate-700 truncate pr-2">${escapeHTML(job.label)}</span>
+                        <span class="text-slate-900 shrink-0">${job.count} Jiwa <span class="text-slate-400 font-semibold">(${pct}%)</span></span>
+                      </div>
+                      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-teal-500 rounded-full transition-all duration-500" style="width: ${widthPct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
               </div>
-              <div class="flex items-center justify-between">
-                <span class="flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span> Perempuan</span>
-                <span class="font-bold text-slate-900">${femaleCount} (${femalePct}%)</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="lg:col-span-4 ui-card p-4 border border-slate-200/70 flex flex-col justify-between">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                <i data-lucide="activity" class="w-4 h-4 text-amber-600"></i> Kelompok Usia & Pekerjaan
-              </h3>
-              <div class="grid grid-cols-2 gap-1.5 mt-2.5 text-[11px]">
-                <div class="p-2 rounded-lg bg-sky-50 border border-sky-100 flex justify-between"><span class="text-sky-800 font-medium">Anak (0-12)</span><span class="font-extrabold text-sky-900">${ageGroups.anak}</span></div>
-                <div class="p-2 rounded-lg bg-indigo-50 border border-indigo-100 flex justify-between"><span class="text-indigo-800 font-medium">Remaja (13-21)</span><span class="font-extrabold text-indigo-900">${ageGroups.remaja}</span></div>
-                <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-100 flex justify-between"><span class="text-emerald-800 font-medium">Produktif (22-59)</span><span class="font-extrabold text-emerald-900">${ageGroups.produktif}</span></div>
-                <div class="p-2 rounded-lg bg-amber-50 border border-amber-100 flex justify-between"><span class="text-amber-800 font-medium">Lansia (60+)</span><span class="font-extrabold text-amber-900">${ageGroups.lansia}</span></div>
-              </div>
-            </div>
-            <div class="mt-3 pt-2.5 border-t border-slate-100">
-              <p class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Top Pekerjaan Warga</p>
-              <div class="space-y-1">
-                ${topJobs.map(([job, cnt]) => `
-                  <div class="flex items-center justify-between text-[11px]">
-                    <span class="text-slate-700 truncate pr-2">${escapeHTML(job)}</span>
-                    <span class="px-1.5 py-0.2 rounded bg-slate-100 font-bold text-slate-800">${cnt}</span>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- TABEL PERMOHONAN SURAT TERBARU -->
-        <div class="ui-card p-4 border border-slate-200/70">
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Permohonan Surat Terbaru</h3>
-              <p class="text-[11px] text-slate-500">Daftar pengajuan surat masuk yang perlu diverifikasi atau dicetak</p>
-            </div>
-            <button type="button" onclick="navigateTo('permohonan')" class="px-3 py-1.5 rounded-xl bg-brand-50 text-brand-700 hover:bg-brand-100 text-xs font-bold">Lihat Semua Surat</button>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="text-slate-600 uppercase">
-                  <th class="w-10 text-center">No</th>
-                  <th>Tanggal</th>
-                  <th>Pemohon</th>
-                  <th>Jenis Surat</th>
-                  <th>Status</th>
-                  <th class="text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${scopedReqs.length === 0 ? `
-                  <tr><td colspan="6" class="text-center py-6 text-xs text-slate-400">Belum ada permohonan surat masuk.</td></tr>
-                ` : scopedReqs.slice(0, 5).map((req, idx) => `
-                  <tr class="hover:bg-slate-50/80">
-                    <td class="text-center font-bold text-slate-500">${idx + 1}</td>
-                    <td class="whitespace-nowrap text-xs text-slate-600">${escapeHTML(formatCleanDate(req.tanggal))}</td>
-                    <td>
-                      <p class="font-bold text-slate-900 text-xs">${escapeHTML(req.namaPemohon)}</p>
-                      <p class="text-[11px] text-slate-500">RT ${escapeHTML(req.rt)} / RW ${escapeHTML(req.rw)}</p>
-                    </td>
-                    <td class="text-xs font-medium text-slate-800">${escapeHTML(req.templateNama)}</td>
-                    <td>${renderStatusBadge(req.status)}</td>
-                    <td class="text-right whitespace-nowrap">
-                      <button type="button" onclick="openRequestModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-bold mr-1">Proses</button>
-                      <button type="button" onclick="openPrintModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold">Cetak</button>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
+            `}
           </div>
         </div>
       `;
-      startDashboardPendingApplicantTicker(pendingReqs);
-    }
 
-    function startDashboardPendingApplicantTicker(pendingReqs) {
-      if (pendingNotifTickerTimer) {
-        clearInterval(pendingNotifTickerTimer);
-        pendingNotifTickerTimer = null;
+      if (pendingNotifTickerTimer) clearInterval(pendingNotifTickerTimer);
+      if (pendingReqs.length > 1) {
+        pendingNotifTickerIndex = 0;
+        pendingNotifTickerTimer = setInterval(() => {
+          const infoEl = document.getElementById('dashboard-pending-applicant-info');
+          if (!infoEl) return;
+          pendingNotifTickerIndex = (pendingNotifTickerIndex + 1) % pendingReqs.length;
+          const item = pendingReqs[pendingNotifTickerIndex];
+          if (item) {
+            infoEl.textContent = `${item.namaPemohon} • ${item.templateNama}`;
+          }
+        }, 3200);
       }
-      if (!Array.isArray(pendingReqs) || pendingReqs.length <= 1) return;
-      pendingNotifTickerIndex = 0;
-      pendingNotifTickerTimer = setInterval(() => {
-        const tickerEl = document.getElementById('dashboard-surat-masuk-ticker');
-        if (!tickerEl || currentPage !== 'dashboard') return;
-        pendingNotifTickerIndex = (pendingNotifTickerIndex + 1) % pendingReqs.length;
-        const item = pendingReqs[pendingNotifTickerIndex];
-        if (item) {
-          tickerEl.textContent = `Pemohon (${pendingNotifTickerIndex + 1}/${pendingReqs.length}): ${item.namaPemohon} • ${item.templateNama}`;
-        }
-      }, 3200);
-    }
-
-    function autoSetRwFromRt(rtInputVal) {
-      const cleanRt = String(rtInputVal || '').trim().padStart(2, '0');
-      const wilayahData = getWilayahFromResidents();
-      const rwField = document.getElementById('res-rw');
-      if (!rwField) return;
-      if (wilayahData.rtToRwMap[cleanRt]) {
-        rwField.value = wilayahData.rtToRwMap[cleanRt];
-      } else {
-        const cfgRt = (wilayahConfig.rts || []).find(r => String(r.rt).padStart(2, '0') === cleanRt);
-        if (cfgRt && cfgRt.rw) rwField.value = String(cfgRt.rw).padStart(2, '0');
-      }
-    }
-
-    function checkDuplicateNik(nikVal, excludeId = '') {
-      const cleanNik = String(nikVal || '').trim();
-      const warningBox = document.getElementById('nik-duplicate-warning');
-      const nikInput = document.getElementById('res-nik');
-      if (!cleanNik || cleanNik.length < 6) {
-        if (warningBox) warningBox.classList.add('hidden');
-        if (nikInput) nikInput.classList.remove('border-rose-500', 'bg-rose-50');
-        return null;
-      }
-      const existing = residents.find(r => String(r.nik).trim() === cleanNik && String(r.id) !== String(excludeId));
-      if (existing) {
-        if (nikInput) nikInput.classList.add('border-rose-500', 'bg-rose-50');
-        if (warningBox) {
-          const canEditHere = currentUser.role === 'superadmin' || String(existing.rt).padStart(2, '0') === String(currentUser.rt).padStart(2, '0');
-          warningBox.innerHTML = `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <p class="font-bold text-rose-800">NIK Dobel Terdeteksi (${escapeHTML(cleanNik)})!</p>
-                <p class="text-[11px] text-rose-700">Sudah terdaftar atas nama <strong>${escapeHTML(existing.nama)}</strong> (RT ${escapeHTML(existing.rt)} / RW ${escapeHTML(existing.rw)}). Input baru ditolak, silakan lakukan perbaikan pada data yang sudah ada.</p>
-              </div>
-              ${canEditHere ? `<button type="button" onclick="openResidentModal('${escapeHTML(existing.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shrink-0">Perbaiki Data Existing</button>` : ''}
-            </div>
-          `;
-          warningBox.classList.remove('hidden');
-        }
-        return existing;
-      }
-      if (warningBox) warningBox.classList.add('hidden');
-      if (nikInput) nikInput.classList.remove('border-rose-500', 'bg-rose-50');
-      return null;
     }
 
     function renderPendudukPage() {
       const container = document.getElementById('main-content');
-      const wilayahData = getWilayahFromResidents();
-      const isAdminRt = currentUser.role === 'admin_rt';
-      const defaultRtVal = isAdminRt ? String(currentUser.rt).padStart(2, '0') : '';
-      const defaultRwVal = isAdminRt ? String(currentUser.rw).padStart(2, '0') : '';
+      const wilayahInfo = getWilayahFromResidents();
+      const rtOptions = Array.from(new Set([
+        ...wilayahInfo.rts,
+        ...(wilayahConfig.rts || []).map(r => String(r.rt || '').padStart(2, '0'))
+      ])).filter(Boolean).sort();
+
+      const defaultRt = currentUser.role === 'admin_rt' ? String(currentUser.rt).padStart(2, '0') : '01';
+      const defaultRw = currentUser.role === 'admin_rt' ? String(currentUser.rw).padStart(2, '0') : '01';
 
       container.innerHTML = `
         <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
-          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div class="flex items-center justify-between gap-2 mb-3">
             <div>
               <h3 id="resident-form-title" class="text-sm font-extrabold text-slate-900">Tambah Data Penduduk Baru</h3>
-              <p class="text-[11px] text-slate-500">Nomor RT dan RW otomatis menyesuaikan data penduduk yang terdaftar.</p>
+              <p class="text-[11px] text-slate-500">Data baru langsung ditambahkan di baris akhir Spreadsheet tanpa memindai ulang seluruh tabel.</p>
             </div>
-            <button type="button" id="resident-cancel-edit-btn" onclick="resetResidentForm()" class="hidden px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Batal Edit</button>
+            <button type="button" id="btn-reset-resident" onclick="resetResidentForm()" class="hidden px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Batal Edit</button>
           </div>
 
-          <form id="resident-form" onsubmit="saveResident(event)" class="mt-3.5 space-y-3">
-            <input type="hidden" id="res-id" />
-
-            <div id="nik-duplicate-warning" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-300 text-xs"></div>
-
+          <form id="resident-form" onsubmit="saveResident(event)" class="space-y-3">
+            <input type="hidden" id="res-edit-id" />
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">NIK (16 Digit) *</label>
-                <input type="text" id="res-nik" required maxlength="16" oninput="checkDuplicateNik(this.value, document.getElementById('res-id').value)" placeholder="3303..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+                <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">NIK (16 Digit) *</label>
+                <input type="text" id="res-nik" required maxlength="16" placeholder="3303..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nomor KK (16 Digit) *</label>
-                <input type="text" id="res-kk" required maxlength="16" placeholder="3303..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+                <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Nomor KK (16 Digit) *</label>
+                <input type="text" id="res-kk" required maxlength="16" placeholder="3303..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Lengkap *</label>
-                <input type="text" id="res-nama" required placeholder="Nama sesuai KTP" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+                <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Nama Lengkap *</label>
+                <input type="text" id="res-nama" required placeholder="Nama sesuai KTP" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">PIN Login Warga *</label>
-                <input type="text" id="res-pin" required maxlength="6" placeholder="Contoh: 120585" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+                <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">PIN Login Warga *</label>
+                <input type="text" id="res-pin" required placeholder="6 digit DDMMYY" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
               </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Jenis Kelamin *</label>
-                <select id="res-jk" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
+                <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Jenis Kelamin *</label>
+                <select id="res-jk" required class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs">
                   <option value="Laki-laki">Laki-laki</option>
                   <option value="Perempuan">Perempuan</option>
                 </select>
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Tempat Lahir *</label>
-                <input type="text" id="res-tempat" required placeholder="Purbalingga" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+                <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Tempat Lahir *</label>
+                <input type="text" id="res-tempat-lahir" required placeholder="Purbalingga" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Tanggal Lahir *</label>
-                <input type="date" id="res-tgl" required class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+                <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Tanggal Lahir *</label>
+                <input type="date" id="res-tgl-lahir" required class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Wilayah RT *</label>
-                <input type="text" id="res-rt" list="resident-rt-datalist" required maxlength="3" value="${escapeHTML(defaultRtVal)}" ${isAdminRt ? 'readonly' : ''} oninput="autoSetRwFromRt(this.value)" placeholder="01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-                <datalist id="resident-rt-datalist">
-                  ${wilayahData.rts.map(rt => `<option value="${escapeHTML(rt)}"></option>`).join('')}
-                </datalist>
+                <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">RT *</label>
+                <input type="text" id="res-rt" required value="${escapeHTML(defaultRt)}" ${currentUser.role === 'admin_rt' ? 'readonly' : ''} onchange="autoSetRwFromRt(this.value)" placeholder="01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Wilayah RW *</label>
-                <input type="text" id="res-rw" list="resident-rw-datalist" required maxlength="3" value="${escapeHTML(defaultRwVal)}" ${isAdminRt ? 'readonly' : ''} placeholder="01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
-                <datalist id="resident-rw-datalist">
-                  ${wilayahData.rws.map(rw => `<option value="${escapeHTML(rw)}"></option>`).join('')}
-                </datalist>
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Status Warga</label>
-                <select id="res-status" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
-                  <option value="Tetap">Tetap</option>
-                  <option value="Pendatang">Pendatang</option>
-                </select>
+                <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">RW *</label>
+                <input type="text" id="res-rw" required value="${escapeHTML(defaultRw)}" ${currentUser.role === 'admin_rt' ? 'readonly' : ''} placeholder="01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold" />
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Agama</label>
-                <select id="res-agama" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl">
+                <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Agama</label>
+                <select id="res-agama" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs">
                   <option value="Islam">Islam</option>
                   <option value="Kristen">Kristen</option>
                   <option value="Katolik">Katolik</option>
@@ -2142,51 +2164,57 @@
                 </select>
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Pekerjaan *</label>
-                <input type="text" id="res-pekerjaan" required placeholder="Petani / Wiraswasta / Pelajar" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+                <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Pekerjaan</label>
+                <input type="text" id="res-pekerjaan" placeholder="Petani / Wiraswasta / IRT" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Alamat / Dusun *</label>
-                <input type="text" id="res-alamat" required placeholder="Dusun 2 RT 01 RW 01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+                <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Status Warga</label>
+                <select id="res-status" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                  <option value="Tetap">Tetap</option>
+                  <option value="Pendatang">Pendatang</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Alamat Lengkap</label>
+                <input type="text" id="res-alamat" placeholder="Dusun 2 RT 01 RW 01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
               </div>
             </div>
 
-            <div class="pt-2 flex justify-end">
-              <button type="submit" id="resident-submit-btn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5">
-                <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan Data Penduduk
+            <div class="flex justify-end">
+              <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">
+                <span id="btn-save-resident-text">+ Simpan Data Penduduk</span>
               </button>
             </div>
           </form>
         </div>
 
         <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
             <div>
               <h3 class="text-sm font-extrabold text-slate-900">Daftar Penduduk Terdaftar</h3>
-              <p id="resident-pagination-summary" class="text-[11px] text-slate-500">Menampilkan maksimal 100 baris per bagian (gulir untuk melihat baris pada halaman aktif)</p>
+              <p id="resident-count-info" class="text-[11px] text-slate-500">Menampilkan maksimal 100 baris per bagian.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <input type="text" id="search-resident-input" value="${escapeHTML(residentSearchQuery)}" oninput="handleResidentSearch(this.value)" placeholder="Cari Nama / NIK / No. KK..." class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs w-48 sm:w-56" />
+              <input type="text" id="search-resident-input" value="${escapeHTML(residentSearchQuery)}" oninput="handleResidentSearchInput(this.value)" placeholder="Cari Nama / NIK / KK..." class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs w-48 sm:w-56" />
               ${currentUser.role === 'superadmin' ? `
                 <select id="filter-resident-rt" onchange="handleResidentRtFilter(this.value)" class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
                   <option value="ALL">Semua RT</option>
-                  ${wilayahData.rts.map(rt => `<option value="${escapeHTML(rt)}" ${residentRtFilter === rt ? 'selected' : ''}>RT ${escapeHTML(rt)}</option>`).join('')}
+                  ${rtOptions.map(rt => `<option value="${escapeHTML(rt)}" ${residentRtFilter === rt ? 'selected' : ''}>RT ${escapeHTML(rt)}</option>`).join('')}
                 </select>
               ` : ''}
             </div>
           </div>
 
-          <div id="resident-scroll-container" class="overflow-x-auto max-h-[540px] overflow-y-auto rounded-xl border border-slate-100">
+          <div class="overflow-x-auto max-h-[540px] overflow-y-auto rounded-xl border border-slate-100">
             <table class="w-full text-left border-collapse">
               <thead class="sticky top-0 z-10 shadow-2xs">
                 <tr class="text-slate-600 uppercase">
-                  <th class="w-12 text-center">No</th>
-                  <th>Nama Lengkap</th>
+                  <th class="w-10 text-center">No</th>
+                  <th>Nama Lengkap & JK</th>
                   <th>NIK & Nomor KK</th>
-                  <th>L/P</th>
-                  <th>TTL</th>
-                  <th>RT / RW</th>
-                  <th>Pekerjaan</th>
+                  <th>Tempat, Tgl Lahir</th>
+                  <th>Wilayah</th>
+                  <th>Pekerjaan & Alamat</th>
                   <th class="text-right">Aksi</th>
                 </tr>
               </thead>
@@ -2194,19 +2222,18 @@
             </table>
           </div>
 
-          <div id="resident-pagination-bar" class="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"></div>
+          <div id="resident-pagination-bar" class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
         </div>
       `;
+
       renderResidentTableBody();
     }
 
-    function handleResidentSearch(val) {
+    function handleResidentSearchInput(val) {
+      residentSearchQuery = val;
+      residentPageOffset = 0;
       clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = setTimeout(() => {
-        residentSearchQuery = val;
-        residentPageOffset = 0;
-        renderResidentTableBody();
-      }, 150);
+      searchDebounceTimer = setTimeout(() => renderResidentTableBody(), 120);
     }
 
     function handleResidentRtFilter(val) {
@@ -2215,23 +2242,31 @@
       renderResidentTableBody();
     }
 
-    function setResidentPageOffset(newOffset) {
-      residentPageOffset = Math.max(0, Number(newOffset) || 0);
+    function changeResidentPage(newOffset) {
+      residentPageOffset = Math.max(0, newOffset);
       renderResidentTableBody();
-      const scrollBox = document.getElementById('resident-scroll-container');
-      if (scrollBox) scrollBox.scrollTop = 0;
+    }
+
+    function autoSetRwFromRt(rtRaw) {
+      const cleanRt = String(rtRaw || '').trim().padStart(2, '0');
+      const matchedCfg = (wilayahConfig.rts || []).find(r => String(r.rt).padStart(2, '0') === cleanRt);
+      const rwInp = document.getElementById('res-rw');
+      if (matchedCfg && rwInp) {
+        rwInp.value = String(matchedCfg.rw).padStart(2, '0');
+      }
     }
 
     function renderResidentTableBody() {
       const tbody = document.getElementById('resident-table-body');
-      const summaryEl = document.getElementById('resident-pagination-summary');
+      const countInfo = document.getElementById('resident-count-info');
       const paginationBar = document.getElementById('resident-pagination-bar');
       if (!tbody) return;
+
       let list = getScopedResidents();
-      if (currentUser.role === 'superadmin' && residentRtFilter !== 'ALL') {
-        list = list.filter(r => String(r.rt || '').trim().padStart(2, '0') === residentRtFilter);
+      if (currentUser.role === 'superadmin' && residentRtFilter && residentRtFilter !== 'ALL') {
+        list = list.filter(r => String(r.rt || '').padStart(2, '0') === residentRtFilter);
       }
-      const q = residentSearchQuery.trim().toLowerCase();
+      const q = (residentSearchQuery || '').trim().toLowerCase();
       if (q) {
         list = list.filter(r =>
           String(r.nama || '').toLowerCase().includes(q) ||
@@ -2242,115 +2277,91 @@
       }
 
       const totalRows = list.length;
-      if (totalRows === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-xs text-slate-400">Tidak ada data penduduk yang cocok.</td></tr>`;
-        if (summaryEl) summaryEl.textContent = 'Menampilkan 0 data penduduk';
-        if (paginationBar) paginationBar.innerHTML = '';
-        return;
+      if (residentPageOffset >= totalRows) residentPageOffset = 0;
+      const pageSlice = list.slice(residentPageOffset, residentPageOffset + RESIDENT_PAGE_SIZE);
+      const startRowNum = totalRows === 0 ? 0 : residentPageOffset + 1;
+      const endRowNum = Math.min(totalRows, residentPageOffset + RESIDENT_PAGE_SIZE);
+
+      if (countInfo) {
+        countInfo.textContent = totalRows === 0
+          ? 'Tidak ada data penduduk ditemukan.'
+          : `Menampilkan baris ${startRowNum} – ${endRowNum} dari total ${totalRows} warga (maks. 100 baris/halaman).`;
       }
 
-      const totalChunks = Math.ceil(totalRows / RESIDENT_PAGE_SIZE);
-      if (residentPageOffset >= totalRows) {
-        residentPageOffset = Math.max(0, (totalChunks - 1) * RESIDENT_PAGE_SIZE);
-      }
-
-      const startIdx = residentPageOffset;
-      const endIdx = Math.min(startIdx + RESIDENT_PAGE_SIZE, totalRows);
-      const visibleSlice = list.slice(startIdx, endIdx);
-
-      if (summaryEl) {
-        summaryEl.textContent = `Menampilkan baris ${startIdx + 1} – ${endIdx} dari total ${totalRows} penduduk (maks. 100 baris per bagian)`;
-      }
-
-      tbody.innerHTML = visibleSlice.map((r, idx) => `
+      tbody.innerHTML = pageSlice.length === 0 ? `
+        <tr><td colspan="7" class="text-center py-8 text-xs text-slate-400">Belum ada data penduduk yang sesuai filter.</td></tr>
+      ` : pageSlice.map((r, idx) => `
         <tr class="hover:bg-slate-50/80">
-          <td class="text-center font-bold text-slate-500">${startIdx + idx + 1}</td>
+          <td class="text-center font-bold text-slate-500">${residentPageOffset + idx + 1}</td>
           <td>
             <p class="font-bold text-slate-900 text-xs">${escapeHTML(r.nama)}</p>
-            <p class="text-[11px] text-slate-500 truncate max-w-[180px]">${escapeHTML(r.alamat || '-')}</p>
+            <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded ${r.jk === 'Perempuan' ? 'bg-rose-50 text-rose-700' : 'bg-sky-50 text-sky-700'}">${escapeHTML(r.jk || '-')}</span>
           </td>
-          <td class="whitespace-nowrap">
-            <div class="font-mono text-xs leading-snug space-y-0.5">
-              <p class="text-slate-800"><span class="inline-block w-8 font-sans text-[11px] font-bold text-slate-500">NIK</span><span class="font-sans font-bold text-slate-400 mr-1">:</span><span class="font-semibold">${escapeHTML(r.nik)}</span></p>
-              <p class="text-slate-600"><span class="inline-block w-8 font-sans text-[11px] font-bold text-slate-500">KK</span><span class="font-sans font-bold text-slate-400 mr-1">:</span><span>${escapeHTML(r.kk || '-')}</span></p>
-            </div>
+          <td class="font-mono text-[11px] leading-snug">
+            <div class="text-slate-800 font-semibold"><span class="text-slate-400 font-sans font-bold">NIK :</span> ${escapeHTML(r.nik || '-')}</div>
+            <div class="text-slate-600"><span class="text-slate-400 font-sans font-bold">KK &nbsp;:</span> ${escapeHTML(r.kk || '-')}</div>
           </td>
-          <td class="text-xs text-slate-700 whitespace-nowrap">${r.jk === 'Perempuan' ? 'P' : 'L'}</td>
-          <td class="text-xs text-slate-600 whitespace-nowrap">${escapeHTML(r.tempatLahir || '-')}, ${escapeHTML(formatCleanDate(r.tglLahir))}</td>
-          <td class="whitespace-nowrap">
-            <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">RT ${escapeHTML(r.rt)} / RW ${escapeHTML(r.rw)}</span>
+          <td class="text-xs text-slate-700 whitespace-nowrap">${escapeHTML(r.tempatLahir || '-')}, ${escapeHTML(formatCleanDate(r.tglLahir))}</td>
+          <td class="text-xs font-bold text-slate-800 whitespace-nowrap">RT ${escapeHTML(r.rt || '-')} / RW ${escapeHTML(r.rw || '-')}</td>
+          <td class="text-xs text-slate-600">
+            <p class="font-semibold text-slate-800">${escapeHTML(r.pekerjaan || '-')}</p>
+            <p class="text-[11px] text-slate-400 truncate max-w-[180px]">${escapeHTML(r.alamat || '-')}</p>
           </td>
-          <td class="text-xs text-slate-700">${escapeHTML(r.pekerjaan || '-')}</td>
           <td class="text-right whitespace-nowrap">
             <button type="button" onclick="openResidentModal('${escapeHTML(r.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-bold mr-1">Edit</button>
-            <button type="button" onclick="deleteResident('${escapeHTML(r.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold">Hapus</button>
+            <button type="button" onclick="deleteResident('${escapeHTML(r.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold">Hapus</button>
           </td>
         </tr>
       `).join('');
 
       if (paginationBar) {
-        const currentChunkIndex = Math.floor(startIdx / RESIDENT_PAGE_SIZE);
-        let chunkOptionsHtml = '';
-        for (let c = 0; c < totalChunks; c++) {
-          const cStart = c * RESIDENT_PAGE_SIZE + 1;
-          const cEnd = Math.min((c + 1) * RESIDENT_PAGE_SIZE, totalRows);
-          chunkOptionsHtml += `<option value="${c * RESIDENT_PAGE_SIZE}" ${c === currentChunkIndex ? 'selected' : ''}>Baris ${cStart} – ${cEnd}</option>`;
+        if (totalRows <= RESIDENT_PAGE_SIZE) {
+          paginationBar.innerHTML = `<span class="text-slate-500 font-medium">Total ${totalRows} data ditampilkan dalam 1 bagian.</span>`;
+        } else {
+          const totalPages = Math.ceil(totalRows / RESIDENT_PAGE_SIZE);
+          const currentPageIdx = Math.floor(residentPageOffset / RESIDENT_PAGE_SIZE);
+          paginationBar.innerHTML = `
+            <span class="text-slate-500 font-semibold">Bagian ${currentPageIdx + 1} dari ${totalPages} (${totalRows} Jiwa)</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" ${currentPageIdx === 0 ? 'disabled' : ''} onclick="changeResidentPage(${(currentPageIdx - 1) * RESIDENT_PAGE_SIZE})" class="px-3 py-1 rounded-lg border border-slate-200 font-bold ${currentPageIdx === 0 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-slate-100'}">&laquo; Sebelumnya</button>
+              <button type="button" ${currentPageIdx >= totalPages - 1 ? 'disabled' : ''} onclick="changeResidentPage(${(currentPageIdx + 1) * RESIDENT_PAGE_SIZE})" class="px-3 py-1 rounded-lg border border-slate-200 font-bold ${currentPageIdx >= totalPages - 1 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-slate-100'}">Berikutnya &raquo;</button>
+            </div>
+          `;
         }
-
-        paginationBar.innerHTML = `
-          <div class="text-slate-600 font-medium">
-            Halaman <strong class="text-slate-900">${currentChunkIndex + 1}</strong> dari <strong class="text-slate-900">${totalChunks}</strong> (Total <strong class="text-emerald-700">${totalRows}</strong> baris warga)
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" onclick="setResidentPageOffset(${Math.max(0, startIdx - RESIDENT_PAGE_SIZE)})" ${currentChunkIndex === 0 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 font-bold text-slate-700">
-              &laquo; Sebelumnya
-            </button>
-            <select onchange="setResidentPageOffset(this.value)" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-bold text-slate-800 text-xs">
-              ${chunkOptionsHtml}
-            </select>
-            <button type="button" onclick="setResidentPageOffset(${startIdx + RESIDENT_PAGE_SIZE})" ${currentChunkIndex >= totalChunks - 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 font-bold text-slate-700">
-              Berikutnya &raquo;
-            </button>
-          </div>
-        `;
       }
     }
 
     function openResidentModal(id) {
       const res = residents.find(r => String(r.id) === String(id));
       if (!res) return;
-      document.getElementById('resident-form-title').textContent = `Edit Data Penduduk: ${res.nama}`;
-      document.getElementById('resident-cancel-edit-btn').classList.remove('hidden');
-      document.getElementById('res-id').value = res.id;
+      document.getElementById('resident-form-title').textContent = `Edit Data Warga: ${res.nama}`;
+      document.getElementById('res-edit-id').value = res.id;
       document.getElementById('res-nik').value = res.nik || '';
       document.getElementById('res-kk').value = res.kk || '';
       document.getElementById('res-nama').value = res.nama || '';
       document.getElementById('res-pin').value = res.pin || '';
       document.getElementById('res-jk').value = res.jk || 'Laki-laki';
-      document.getElementById('res-tempat').value = res.tempatLahir || '';
-      document.getElementById('res-tgl').value = formatCleanIsoDateOnly(res.tglLahir);
+      document.getElementById('res-tempat-lahir').value = res.tempatLahir || '';
+      document.getElementById('res-tgl-lahir').value = formatCleanIsoDateOnly(res.tglLahir);
       document.getElementById('res-rt').value = String(res.rt || '').padStart(2, '0');
       document.getElementById('res-rw').value = String(res.rw || '').padStart(2, '0');
-      document.getElementById('res-status').value = res.status || 'Tetap';
       document.getElementById('res-agama').value = res.agama || 'Islam';
       document.getElementById('res-pekerjaan').value = res.pekerjaan || '';
+      document.getElementById('res-status').value = res.status || 'Tetap';
       document.getElementById('res-alamat').value = res.alamat || '';
-
-      checkDuplicateNik(res.nik, res.id);
-      const mainContent = document.getElementById('main-content');
-      if (mainContent) mainContent.scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById('btn-save-resident-text').textContent = 'Simpan Perubahan Warga';
+      document.getElementById('btn-reset-resident').classList.remove('hidden');
+      const mainContentEl = document.getElementById('main-content');
+      if (mainContentEl) mainContentEl.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function resetResidentForm() {
       const form = document.getElementById('resident-form');
       if (form) form.reset();
-      document.getElementById('res-id').value = '';
       document.getElementById('resident-form-title').textContent = 'Tambah Data Penduduk Baru';
-      document.getElementById('resident-cancel-edit-btn').classList.add('hidden');
-      const warningBox = document.getElementById('nik-duplicate-warning');
-      if (warningBox) warningBox.classList.add('hidden');
-      const nikInput = document.getElementById('res-nik');
-      if (nikInput) nikInput.classList.remove('border-rose-500', 'bg-rose-50');
+      document.getElementById('res-edit-id').value = '';
+      document.getElementById('btn-save-resident-text').textContent = '+ Simpan Data Penduduk';
+      document.getElementById('btn-reset-resident').classList.add('hidden');
       if (currentUser && currentUser.role === 'admin_rt') {
         document.getElementById('res-rt').value = String(currentUser.rt).padStart(2, '0');
         document.getElementById('res-rw').value = String(currentUser.rw).padStart(2, '0');
@@ -2359,67 +2370,63 @@
 
     function saveResident(e) {
       e.preventDefault();
-      const editId = document.getElementById('res-id').value.trim();
+      const editId = document.getElementById('res-edit-id').value.trim();
       const nik = document.getElementById('res-nik').value.trim();
       const kk = document.getElementById('res-kk').value.trim();
       const nama = document.getElementById('res-nama').value.trim();
       const pin = document.getElementById('res-pin').value.trim();
       const jk = document.getElementById('res-jk').value;
-      const tempatLahir = document.getElementById('res-tempat').value.trim();
-      const tglLahir = formatCleanIsoDateOnly(document.getElementById('res-tgl').value);
+      const tempatLahir = document.getElementById('res-tempat-lahir').value.trim();
+      const tglLahir = document.getElementById('res-tgl-lahir').value;
       const rt = String(document.getElementById('res-rt').value.trim()).padStart(2, '0');
       const rw = String(document.getElementById('res-rw').value.trim()).padStart(2, '0');
-      const status = document.getElementById('res-status').value;
       const agama = document.getElementById('res-agama').value;
       const pekerjaan = document.getElementById('res-pekerjaan').value.trim();
+      const status = document.getElementById('res-status').value;
       const alamat = document.getElementById('res-alamat').value.trim();
-
-      const dup = checkDuplicateNik(nik, editId);
-      if (dup) {
-        showToast(`Input ditolak! NIK ${nik} sudah terdaftar atas nama ${dup.nama}.`, 'error');
-        return;
-      }
 
       if (editId) {
         const idx = residents.findIndex(r => String(r.id) === String(editId));
         if (idx !== -1) {
-          const updatedRecord = {
-            ...residents[idx],
-            nik, kk, nama, pin, jk, tempatLahir, tglLahir, rw, rt, status, agama, pekerjaan, alamat
+          const existingBantuan = residents[idx].bantuan || [];
+          residents[idx] = {
+            id: editId, nik, kk, nama, pin, jk, tempatLahir, tglLahir,
+            rw, rt, status, agama, pekerjaan, alamat, bantuan: existingBantuan
           };
-          residents[idx] = updatedRecord;
           saveAllDataToLocal({
             residentDelta: {
               type: 'update',
               record: {
-                ...updatedRecord,
-                bantuan: Array.isArray(updatedRecord.bantuan) ? updatedRecord.bantuan.join(', ') : (updatedRecord.bantuan || '')
+                ...residents[idx],
+                bantuan: Array.isArray(existingBantuan) ? existingBantuan.join(', ') : existingBantuan
               }
             }
           });
-          showToast(`Data penduduk ${nama} berhasil diperbarui ke Spreadsheet.`, 'success');
+          showToast(`Data warga ${nama} berhasil diperbarui.`, 'success');
         }
       } else {
-        const newRecord = {
+        if (residents.some(r => String(r.nik).trim() === nik)) {
+          showToast(`NIK ${nik} sudah terdaftar di database!`, 'error');
+          return;
+        }
+        const newRec = {
           id: 'res-' + Date.now(),
-          nik, kk, nama, pin, jk, tempatLahir, tglLahir, rw, rt, status, agama, pekerjaan, alamat,
-          bantuan: []
+          nik, kk, nama, pin, jk, tempatLahir, tglLahir,
+          rw, rt, status, agama, pekerjaan, alamat, bantuan: []
         };
-        residents.push(newRecord);
-        const totalScoped = getScopedResidents().length;
-        residentPageOffset = Math.max(0, Math.floor((totalScoped - 1) / RESIDENT_PAGE_SIZE) * RESIDENT_PAGE_SIZE);
+        residents.push(newRec);
+        residentPageOffset = Math.floor((getScopedResidents().length - 1) / RESIDENT_PAGE_SIZE) * RESIDENT_PAGE_SIZE;
         saveAllDataToLocal({
           residentDelta: {
             type: 'append',
-            record: { ...newRecord, bantuan: '' }
+            record: { ...newRec, bantuan: '' }
           }
         });
-        showToast(`Data penduduk baru ${nama} langsung ditambahkan di baris akhir Spreadsheet.`, 'success');
+        showToast(`Warga baru ${nama} ditambahkan di baris akhir & dikirim ke Spreadsheet.`, 'success');
       }
 
       resetResidentForm();
-      renderPendudukPage();
-      if (window.lucide) lucide.createIcons();
+      renderResidentTableBody();
     }
 
     function deleteResident(id) {
@@ -2430,230 +2437,28 @@
         saveAllDataToLocal({
           residentDelta: {
             type: 'delete',
-            id: String(target.id),
-            nik: String(target.nik)
+            id: target.id,
+            nik: target.nik
           }
         });
-        renderPendudukPage();
-        if (window.lucide) lucide.createIcons();
-        showToast(`Data ${target.nama} berhasil dihapus.`, 'info');
+        renderResidentTableBody();
+        showToast(`Data warga ${target.nama} telah dihapus.`, 'info');
       });
-    }
-
-    function getGoogleAppsScriptTemplateCode() {
-      return `function doGet(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'pull';
-
-  if (action === 'pull') {
-    var configRows = getSheetRows(ss, 'Konfigurasi');
-    var configObj = configRows.length > 0 ? configRows[0] : {};
-    if (!configObj.spreadsheetUrl) {
-      configObj.spreadsheetUrl = ss.getUrl();
-      saveSheetRows(ss, 'Konfigurasi', [configObj]);
-    }
-
-    return ContentService.createTextOutput(JSON.stringify({
-      status: 'success',
-      config: configObj,
-      superAdmins: getSheetRows(ss, 'SuperAdmin'),
-      residents: getSheetRows(ss, 'Penduduk'),
-      templates: getSheetRows(ss, 'TemplateSurat'),
-      requests: getSheetRows(ss, 'PermohonanSurat'),
-      giatGroups: getSheetRows(ss, 'KelompokGiat'),
-      wilayahRws: getSheetRows(ss, 'WilayahRW'),
-      wilayahRts: getSheetRows(ss, 'WilayahRT')
-    })).setMimeType(ContentService.MimeType.JSON);
-  }
-}
-
-function doPost(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var payload = JSON.parse(e.postData.contents);
-
-  var configData = payload.config || {};
-  configData.spreadsheetUrl = ss.getUrl();
-  configData.updatedAt = new Date().toISOString();
-  saveSheetRows(ss, 'Konfigurasi', [configData]);
-
-  if (Array.isArray(payload.superAdmins)) saveSheetRows(ss, 'SuperAdmin', payload.superAdmins);
-  if (payload.residentDelta) {
-    applyResidentDelta(ss, 'Penduduk', payload.residentDelta);
-  } else if (Array.isArray(payload.residents)) {
-    saveSheetRows(ss, 'Penduduk', payload.residents);
-  }
-  if (Array.isArray(payload.templates)) saveSheetRows(ss, 'TemplateSurat', payload.templates);
-  if (Array.isArray(payload.requests)) saveSheetRows(ss, 'PermohonanSurat', payload.requests);
-  if (Array.isArray(payload.giatGroups)) saveSheetRows(ss, 'KelompokGiat', payload.giatGroups);
-  if (Array.isArray(payload.wilayahRws)) saveSheetRows(ss, 'WilayahRW', payload.wilayahRws);
-  if (Array.isArray(payload.wilayahRts)) saveSheetRows(ss, 'WilayahRT', payload.wilayahRts);
-
-  return ContentService.createTextOutput(JSON.stringify({
-    status: 'saved',
-    spreadsheetUrl: ss.getUrl()
-  })).setMimeType(ContentService.MimeType.JSON);
-}
-
-function applyResidentDelta(ss, name, delta) {
-  var defaultHeaders = ['id','nik','kk','nama','pin','jk','tempatLahir','tglLahir','rw','rt','status','agama','pekerjaan','alamat','bantuan'];
-  var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(defaultHeaders);
-  }
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-
-  if (delta.type === 'append' && delta.record) {
-    sheet.appendRow(headers.map(function(h) {
-      var val = delta.record[h];
-      return Array.isArray(val) ? val.join(', ') : (val !== undefined && val !== null ? val : '');
-    }));
-    return;
-  }
-
-  var values = sheet.getDataRange().getValues();
-  var idCol = headers.indexOf('id');
-  var nikCol = headers.indexOf('nik');
-
-  for (var r = 1; r < values.length; r++) {
-    var rowId = idCol !== -1 ? String(values[r][idCol]).trim() : '';
-    var rowNik = nikCol !== -1 ? String(values[r][nikCol]).replace(/^'/, '').trim() : '';
-    var targetId = delta.record ? String(delta.record.id || '').trim() : String(delta.id || '').trim();
-    var targetNik = delta.record ? String(delta.record.nik || '').trim() : String(delta.nik || '').trim();
-
-    if ((targetId && rowId === targetId) || (targetNik && rowNik === targetNik)) {
-      if (delta.type === 'delete') {
-        sheet.deleteRow(r + 1);
-      } else if (delta.type === 'update' && delta.record) {
-        var updatedRow = headers.map(function(h) {
-          var val = delta.record[h];
-          return Array.isArray(val) ? val.join(', ') : (val !== undefined && val !== null ? val : '');
-        });
-        sheet.getRange(r + 1, 1, 1, headers.length).setValues([updatedRow]);
-      }
-      return;
-    }
-  }
-
-  if (delta.type === 'update' && delta.record) {
-    sheet.appendRow(headers.map(function(h) {
-      var val = delta.record[h];
-      return Array.isArray(val) ? val.join(', ') : (val !== undefined && val !== null ? val : '');
-    }));
-  }
-}
-
-function getSheetRows(ss, name) {
-  var sheet = ss.getSheetByName(name);
-  if (!sheet) return [];
-  var values = sheet.getDataRange().getValues();
-  if (values.length < 2) return [];
-  var headers = values[0];
-  return values.slice(1).map(function(row) {
-    var obj = {};
-    headers.forEach(function(h, i) { obj[h] = row[i]; });
-    return obj;
-  });
-}
-
-function saveSheetRows(ss, name, list) {
-  var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
-  var existingHeaders = sheet.getLastColumn() > 0
-    ? sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
-    : [];
-
-  sheet.clearContents();
-
-  if (!list || list.length === 0) {
-    if (existingHeaders.length > 0) {
-      sheet.appendRow(existingHeaders);
-    }
-    return;
-  }
-
-  var headers = Object.keys(list[0]);
-  sheet.appendRow(headers);
-  list.forEach(function(item) {
-    sheet.appendRow(headers.map(function(h) {
-      var val = item[h];
-      return Array.isArray(val) ? val.join(', ') : (val !== undefined && val !== null ? val : '');
-    }));
-  });
-}`;
-    }
-
-    function copyAppsScriptCode() {
-      const codeEl = document.getElementById('appscript-kode-gs-textarea');
-      if (!codeEl) return;
-      codeEl.select();
-      document.execCommand('copy');
-      showToast('Kode lengkap Kode.gs berhasil disalin ke clipboard.', 'success');
-    }
-
-    function renderAppScriptPage() {
-      const container = document.getElementById('main-content');
-      const shareUrl = `${window.location.origin}${window.location.pathname}?db=${encodeURIComponent(appScriptUrl)}`;
-      const kodeGsText = getGoogleAppsScriptTemplateCode();
-      container.innerHTML = `
-        <div class="ui-card p-4 sm:p-5 border border-slate-200/70 space-y-4">
-          <div>
-            <h3 class="text-sm font-extrabold text-slate-900">Koneksi Google Spreadsheet & Apps Script</h3>
-            <p class="text-[11px] text-slate-500">Sinkronisasi otomatis dua arah antara aplikasi dan Google Spreadsheet.</p>
-          </div>
-          <div class="space-y-3">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">URL Web App Google Apps Script (/exec)</label>
-              <input type="text" id="appscript-url-input" value="${escapeHTML(appScriptUrl)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">URL Google Spreadsheet</label>
-              <input type="text" id="spreadsheet-url-input" value="${escapeHTML(spreadsheetUrl)}" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs" />
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="saveAndPushDatabaseSettings()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">Simpan & Sinkronkan Sekarang</button>
-              <button type="button" onclick="pullFromGoogleAppScript(false)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Baca Data Terbaru dari Spreadsheet</button>
-              ${spreadsheetUrl ? `<a href="${escapeHTML(spreadsheetUrl)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Buka File Spreadsheet</a>` : ''}
-            </div>
-          </div>
-
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Tautan Akses Cepat Perangkat Lain (Otomatis Terhubung DB)</label>
-            <div class="flex gap-2">
-              <input type="text" id="share-db-link-input" readonly value="${escapeHTML(shareUrl)}" class="flex-1 px-3 bg-white border border-slate-200 rounded-xl font-mono text-xs" />
-              <button type="button" onclick="copyShareDbLink()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Salin Link</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="ui-card p-4 sm:p-5 border border-slate-200/70 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                <i data-lucide="code-2" class="w-4 h-4 text-brand-600"></i> Informasi Kode Google Apps Script (Kode.gs)
-              </h3>
-              <p class="text-[11px] text-slate-500">Salin dan tempelkan kode ini ke menu <strong>Ekstensi &rarr; Apps Script</strong> di Google Spreadsheet Anda untuk membuat sheet secara otomatis.</p>
-            </div>
-            <button type="button" onclick="copyAppsScriptCode()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto shrink-0">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Kode.gs
-            </button>
-          </div>
-          <textarea id="appscript-kode-gs-textarea" readonly rows="16" class="w-full p-3 bg-slate-900 text-emerald-300 border border-slate-700 rounded-xl font-mono text-[11px] leading-relaxed">${escapeHTML(kodeGsText)}</textarea>
-        </div>
-      `;
     }
 
     function renderPermohonanPage() {
       const container = document.getElementById('main-content');
-      const list = getScopedRequests();
+      const scopedReqs = getScopedRequests();
 
       container.innerHTML = `
         <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
-              <h3 class="text-sm font-extrabold text-slate-900">${currentUser.role === 'warga' ? 'Riwayat Pengajuan Surat Saya' : 'Daftar Permohonan Surat Warga'}</h3>
-              <p class="text-[11px] text-slate-500">Klik "Tambah Surat Baru" untuk membuat pengajuan, atau "Edit / Verifikasi" untuk menyesuaikan redaksi & status surat.</p>
+              <h3 class="text-sm font-extrabold text-slate-900">${currentUser.role === 'warga' ? 'Riwayat & Pengajuan Surat Online' : 'Daftar Permohonan Surat Warga'}</h3>
+              <p class="text-[11px] text-slate-500">Total ${scopedReqs.length} dokumen permohonan surat terdaftar.</p>
             </div>
-            <button type="button" onclick="openRequestModal()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 self-start sm:self-auto">
-              <i data-lucide="file-plus-2" class="w-4 h-4"></i> Tambah Surat Baru
+            <button type="button" onclick="openRequestModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 self-start sm:self-auto">
+              <i data-lucide="file-plus-2" class="w-4 h-4"></i> ${currentUser.role === 'warga' ? 'Ajukan Surat Baru' : '+ Buat / Input Surat Baru'}
             </button>
           </div>
 
@@ -2663,7 +2468,7 @@ function saveSheetRows(ss, name, list) {
                 <tr class="text-slate-600 uppercase">
                   <th class="w-10 text-center">No</th>
                   <th>Tanggal</th>
-                  <th>Pemohon</th>
+                  <th>Pemohon & Wilayah</th>
                   <th>Jenis Surat & Keperluan</th>
                   <th>Nomor Surat</th>
                   <th>Status</th>
@@ -2671,26 +2476,26 @@ function saveSheetRows(ss, name, list) {
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${list.length === 0 ? `
-                  <tr><td colspan="7" class="text-center py-8 text-xs text-slate-400">Belum ada permohonan surat tercatat.</td></tr>
-                ` : list.map((req, idx) => `
+                ${scopedReqs.length === 0 ? `
+                  <tr><td colspan="7" class="text-center py-8 text-xs text-slate-400">Belum ada data permohonan surat.</td></tr>
+                ` : scopedReqs.map((req, idx) => `
                   <tr class="hover:bg-slate-50/80">
                     <td class="text-center font-bold text-slate-500">${idx + 1}</td>
-                    <td class="whitespace-nowrap text-xs text-slate-600">${escapeHTML(formatCleanDate(req.tanggal))}</td>
+                    <td class="text-xs text-slate-600 whitespace-nowrap">${escapeHTML(formatCleanDate(req.tanggal))}</td>
                     <td>
                       <p class="font-bold text-slate-900 text-xs">${escapeHTML(req.namaPemohon)}</p>
-                      <p class="text-[11px] text-slate-500">NIK: ${escapeHTML(req.nik)} • RT ${escapeHTML(req.rt)}/RW ${escapeHTML(req.rw)}</p>
+                      <p class="text-[10px] text-slate-500">NIK: ${escapeHTML(req.nik)} • RT ${escapeHTML(req.rt)}/RW ${escapeHTML(req.rw)}</p>
                     </td>
                     <td>
                       <p class="font-bold text-slate-800 text-xs">${escapeHTML(req.templateNama)}</p>
-                      <p class="text-[11px] text-slate-500 line-clamp-1">${escapeHTML(req.keperluan)}</p>
+                      <p class="text-[11px] text-slate-500 line-clamp-1">${escapeHTML(req.keperluan || '-')}</p>
                     </td>
-                    <td class="text-xs font-mono text-slate-700 whitespace-nowrap">${escapeHTML(req.nomorSurat || '-')}</td>
-                    <td>${renderStatusBadge(req.status)}</td>
+                    <td class="font-mono text-xs text-slate-700 whitespace-nowrap">${escapeHTML(req.nomorSurat || '-')}</td>
+                    <td class="whitespace-nowrap">${renderStatusBadge(req.status)}</td>
                     <td class="text-right whitespace-nowrap">
-                      <button type="button" onclick="openRequestModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-bold mr-1">${currentUser.role === 'warga' ? 'Edit' : 'Verifikasi / Edit'}</button>
-                      <button type="button" onclick="openPrintModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 text-xs font-bold mr-1">Cetak</button>
-                      ${currentUser.role !== 'warga' ? `<button type="button" onclick="deleteLetterRequest('${escapeHTML(req.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold">Hapus</button>` : ''}
+                      <button type="button" onclick="openPrintPreview('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 text-xs font-bold mr-1">Cetak</button>
+                      <button type="button" onclick="openRequestModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-bold mr-1">${currentUser.role === 'warga' ? 'Edit' : 'Proses'}</button>
+                      ${currentUser.role !== 'warga' ? `<button type="button" onclick="deleteLetterRequest('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold">Hapus</button>` : ''}
                     </td>
                   </tr>
                 `).join('')}
@@ -2701,48 +2506,82 @@ function saveSheetRows(ss, name, list) {
       `;
     }
 
+    function toggleExtraLetterClauseBox() {
+      const box = document.getElementById('req-extra-clause-box');
+      if (box) box.classList.toggle('hidden');
+    }
+
+    function insertFieldLineIntoLetter(labelName) {
+      const ta = document.getElementById('req-custom-body');
+      if (!ta) return;
+      const nik = document.getElementById('req-pemohon-nik')?.value || '';
+      const res = residents.find(r => String(r.nik) === String(nik)) || {};
+      let valSample = '...';
+      if (labelName === 'No. KK') valSample = res.kk || '...';
+      if (labelName === 'Agama') valSample = res.agama || 'Islam';
+      const newLine = `${labelName} : ${valSample}`;
+      ta.value = ta.value.trimEnd() + '\n' + newLine;
+      ta.focus();
+    }
+
+    function insertNumberedPointIntoLetter() {
+      const ta = document.getElementById('req-custom-body');
+      if (!ta) return;
+      const matches = ta.value.match(/^\d+\./gm);
+      const nextNum = matches ? matches.length + 1 : 1;
+      ta.value = ta.value.trimEnd() + `\n${nextNum}. `;
+      ta.focus();
+    }
+
+    function appendCustomParagraphToLetter() {
+      const inp = document.getElementById('req-extra-paragraph-input');
+      const ta = document.getElementById('req-custom-body');
+      if (!inp || !ta) return;
+      const txt = inp.value.trim();
+      if (!txt) return;
+      ta.value = ta.value.trimEnd() + '\n\n' + txt;
+      inp.value = '';
+      ta.focus();
+      showToast('Keterangan tambahan disisipkan ke isi surat.', 'success');
+    }
+
     function openRequestModal(editId = '') {
       const modal = document.getElementById('letter-request-modal');
       const pemohonSelect = document.getElementById('req-pemohon-nik');
       const tplSelect = document.getElementById('req-template-id');
-      const adminStatusBox = document.getElementById('req-admin-status-box');
+      const adminBox = document.getElementById('req-admin-status-box');
 
       const scopedRes = getScopedResidents();
-      pemohonSelect.innerHTML = scopedRes.map(r =>
-        `<option value="${escapeHTML(r.nik)}">${escapeHTML(r.nama)} (${escapeHTML(r.nik)} • RT ${escapeHTML(r.rt)})</option>`
-      ).join('');
+      pemohonSelect.innerHTML = scopedRes.map(r => `<option value="${escapeHTML(r.nik)}">${escapeHTML(r.nama)} (NIK: ${escapeHTML(r.nik)})</option>`).join('');
+      tplSelect.innerHTML = letterTemplates.map(t => `<option value="${escapeHTML(t.id)}">${escapeHTML(t.nama)}</option>`).join('');
 
-      tplSelect.innerHTML = letterTemplates.map(t =>
-        `<option value="${escapeHTML(t.id)}">${escapeHTML(t.nama)}</option>`
-      ).join('');
-
-      if (currentUser.role === 'warga') {
-        adminStatusBox.classList.add('hidden');
-        adminStatusBox.classList.remove('grid');
+      if (currentUser.role !== 'warga') {
+        adminBox.classList.remove('hidden');
+        adminBox.classList.add('grid');
       } else {
-        adminStatusBox.classList.remove('hidden');
-        adminStatusBox.classList.add('grid');
+        adminBox.classList.add('hidden');
+        adminBox.classList.remove('grid');
       }
 
       if (editId) {
-        const existing = letterRequests.find(r => String(r.id) === String(editId));
-        if (!existing) return;
-        document.getElementById('req-edit-id').value = existing.id;
-        document.getElementById('req-modal-title').textContent = 'Edit & Verifikasi Permohonan Surat';
+        const req = letterRequests.find(r => String(r.id) === String(editId));
+        if (!req) return;
+        document.getElementById('req-modal-title').textContent = 'Edit / Verifikasi Permohonan Surat';
+        document.getElementById('req-edit-id').value = req.id;
+        pemohonSelect.value = req.nik;
+        tplSelect.value = req.templateId;
+        document.getElementById('req-keperluan').value = req.keperluan || '';
+        document.getElementById('req-custom-body').value = req.customBody || '';
+        document.getElementById('req-status').value = req.status || 'Menunggu Verifikasi';
+        document.getElementById('req-nomor-surat').value = req.nomorSurat || '';
         document.getElementById('req-submit-btn-text').textContent = 'Simpan Perubahan Surat';
-        pemohonSelect.value = existing.nik;
-        tplSelect.value = existing.templateId;
-        document.getElementById('req-keperluan').value = existing.keperluan || '';
-        document.getElementById('req-custom-body').value = existing.customBody || '';
-        document.getElementById('req-status').value = existing.status || 'Menunggu Verifikasi';
-        document.getElementById('req-nomor-surat').value = existing.nomorSurat || '';
       } else {
-        document.getElementById('req-edit-id').value = '';
         document.getElementById('req-modal-title').textContent = 'Formulir Permohonan & Edit Isi Surat';
-        document.getElementById('req-submit-btn-text').textContent = 'Kirim Permohonan';
+        document.getElementById('req-edit-id').value = '';
         document.getElementById('req-keperluan').value = '';
         document.getElementById('req-status').value = currentUser.role === 'warga' ? 'Menunggu Verifikasi' : 'Disetujui';
         document.getElementById('req-nomor-surat').value = '';
+        document.getElementById('req-submit-btn-text').textContent = currentUser.role === 'warga' ? 'Kirim Permohonan' : 'Simpan & Terbitkan Surat';
         populateLetterDraft(true);
       }
 
@@ -2758,75 +2597,30 @@ function saveSheetRows(ss, name, list) {
     }
 
     function populateLetterDraft(forceReset = false) {
-      const editId = document.getElementById('req-edit-id').value;
+      const editId = document.getElementById('req-edit-id')?.value;
       if (editId && !forceReset) return;
 
-      const nik = document.getElementById('req-pemohon-nik').value;
-      const tplId = document.getElementById('req-template-id').value;
-      const keperluan = document.getElementById('req-keperluan').value.trim() || '[Keperluan Surat]';
-      const resident = residents.find(r => String(r.nik) === String(nik)) || {};
-      const tpl = letterTemplates.find(t => String(t.id) === String(tplId)) || letterTemplates[0];
-      if (!tpl) return;
+      const nik = document.getElementById('req-pemohon-nik')?.value;
+      const tplId = document.getElementById('req-template-id')?.value;
+      const keperluan = document.getElementById('req-keperluan')?.value.trim() || 'Administrasi Umum';
 
-      const ttl = `${resident.tempatLahir || '-'}, ${formatCleanDate(resident.tglLahir)}`;
-      let text = String(tpl.isi || '')
-        .replace(/\{NAMA\}/g, resident.nama || '-')
-        .replace(/\{NIK\}/g, resident.nik || '-')
-        .replace(/\{KK\}/g, resident.kk || '-')
+      const res = residents.find(r => String(r.nik) === String(nik)) || {};
+      const tpl = letterTemplates.find(t => String(t.id) === String(tplId)) || letterTemplates[0] || { isi: '' };
+
+      const ttl = `${res.tempatLahir || '-'}, ${formatCleanDate(res.tglLahir)}`;
+      const filled = (tpl.isi || '')
+        .replace(/\{NAMA\}/g, res.nama || '-')
+        .replace(/\{NIK\}/g, res.nik || '-')
+        .replace(/\{KK\}/g, res.kk || '-')
         .replace(/\{TTL\}/g, ttl)
-        .replace(/\{PEKERJAAN\}/g, resident.pekerjaan || '-')
-        .replace(/\{ALAMAT\}/g, resident.alamat || '-')
-        .replace(/\{RT\}/g, resident.rt || '-')
-        .replace(/\{RW\}/g, resident.rw || '-')
+        .replace(/\{PEKERJAAN\}/g, res.pekerjaan || '-')
+        .replace(/\{ALAMAT\}/g, res.alamat || '-')
+        .replace(/\{RT\}/g, res.rt || '-')
+        .replace(/\{RW\}/g, res.rw || '-')
         .replace(/\{KEPERLUAN\}/g, keperluan);
 
-      document.getElementById('req-custom-body').value = text;
-    }
-
-    function toggleExtraLetterClauseBox() {
-      const box = document.getElementById('req-extra-clause-box');
-      if (box) box.classList.toggle('hidden');
-    }
-
-    function insertFieldLineIntoLetter(label) {
-      const nik = document.getElementById('req-pemohon-nik').value;
-      const resident = residents.find(r => String(r.nik) === String(nik)) || {};
-      let value = '...';
-      if (label === 'No. KK') value = resident.kk || '-';
-      if (label === 'Agama') value = resident.agama || 'Islam';
-
-      const textarea = document.getElementById('req-custom-body');
-      const newLine = `${label} : ${value}`;
-      const lines = textarea.value.split('\n');
-      let lastColonIdx = -1;
-      lines.forEach((l, idx) => {
-        if (l.includes(':') && !l.trim().endsWith(':')) lastColonIdx = idx;
-      });
-      if (lastColonIdx !== -1) {
-        lines.splice(lastColonIdx + 1, 0, newLine);
-        textarea.value = lines.join('\n');
-      } else {
-        textarea.value += `\n${newLine}`;
-      }
-      showToast(`Baris "${label}" ditambahkan.`, 'info');
-    }
-
-    function insertNumberedPointIntoLetter() {
-      const textarea = document.getElementById('req-custom-body');
-      const matches = textarea.value.match(/^\d+\.\s/gm);
-      const nextNum = matches ? matches.length + 1 : 1;
-      textarea.value += `\n${nextNum}. Keterangan tambahan poin ke-${nextNum}...`;
-      textarea.focus();
-    }
-
-    function appendCustomParagraphToLetter() {
-      const inp = document.getElementById('req-extra-paragraph-input');
-      const val = inp.value.trim();
-      if (!val) return;
-      const textarea = document.getElementById('req-custom-body');
-      textarea.value = textarea.value.trimEnd() + `\n\n${val}`;
-      inp.value = '';
-      showToast('Keterangan tambahan berhasil dimasukkan ke isi surat.', 'success');
+      const bodyEl = document.getElementById('req-custom-body');
+      if (bodyEl) bodyEl.value = filled;
     }
 
     function submitLetterRequest(e) {
@@ -2843,8 +2637,8 @@ function saveSheetRows(ss, name, list) {
         const status = currentUser.role === 'warga' ? 'Menunggu Verifikasi' : document.getElementById('req-status').value;
         const nomorSurat = currentUser.role === 'warga' ? '' : document.getElementById('req-nomor-surat').value.trim();
 
-        const resident = residents.find(r => String(r.nik) === String(nik)) || {};
-        const tpl = letterTemplates.find(t => String(t.id) === String(tplId)) || {};
+        const res = residents.find(r => String(r.nik) === String(nik)) || { nama: currentUser.nama, rt: currentUser.rt, rw: currentUser.rw };
+        const tpl = letterTemplates.find(t => String(t.id) === String(tplId)) || { nama: 'Surat Keterangan' };
 
         if (editId) {
           const idx = letterRequests.findIndex(r => String(r.id) === String(editId));
@@ -2852,41 +2646,29 @@ function saveSheetRows(ss, name, list) {
             letterRequests[idx] = {
               ...letterRequests[idx],
               nik,
-              namaPemohon: resident.nama || letterRequests[idx].namaPemohon,
-              rt: resident.rt || letterRequests[idx].rt,
-              rw: resident.rw || letterRequests[idx].rw,
+              namaPemohon: res.nama,
+              rt: res.rt,
+              rw: res.rw,
               templateId: tplId,
-              templateNama: tpl.nama || letterRequests[idx].templateNama,
+              templateNama: tpl.nama,
               keperluan,
               customBody,
               status,
               nomorSurat
             };
-            showToast('Permohonan surat berhasil diperbarui.', 'success');
           }
+          showToast('Permohonan surat berhasil diperbarui.', 'success');
         } else {
           const todayIso = new Date().toISOString().split('T')[0];
-          const duplicateRecent = letterRequests.find(r =>
-            String(r.nik) === String(nik) &&
-            String(r.templateId) === String(tplId) &&
-            String(r.keperluan).toLowerCase() === keperluan.toLowerCase() &&
-            formatCleanIsoDateOnly(r.tanggal) === todayIso
-          );
-          if (duplicateRecent) {
-            showToast('Permohonan surat yang sama hari ini sudah tercatat di database.', 'info');
-            closeRequestModal();
-            return;
-          }
-
           letterRequests.unshift({
             id: 'req-' + Date.now(),
             tanggal: todayIso,
             nik,
-            namaPemohon: resident.nama || 'Warga',
-            rt: resident.rt || '01',
-            rw: resident.rw || '01',
+            namaPemohon: res.nama,
+            rt: res.rt,
+            rw: res.rw,
             templateId: tplId,
-            templateNama: tpl.nama || 'Surat Keterangan',
+            templateNama: tpl.nama,
             keperluan,
             customBody,
             status,
@@ -2900,7 +2682,7 @@ function saveSheetRows(ss, name, list) {
         updateNotificationBadges();
         renderCurrentPage();
       } finally {
-        setTimeout(() => { isSubmittingLetter = false; }, 500);
+        isSubmittingLetter = false;
       }
     }
 
@@ -2919,56 +2701,43 @@ function saveSheetRows(ss, name, list) {
       const lines = String(rawBody || '').split('\n');
       return lines.map(line => {
         const trimmed = line.trim();
-        if (!trimmed) return `<div class="h-2.5"></div>`;
+        if (!trimmed) return '<div class="h-2"></div>';
 
-        const colonMatch = trimmed.match(/^([^:]{2,34}):\s*(.+)$/);
-        if (colonMatch) {
-          return `
-            <div class="grid grid-cols-[155px_12px_1fr] sm:grid-cols-[185px_14px_1fr] items-baseline pl-3 sm:pl-6">
-              <span class="font-medium">${escapeHTML(colonMatch[1].trim())}</span>
-              <span>:</span>
-              <span class="font-semibold">${escapeHTML(colonMatch[2].trim())}</span>
-            </div>
-          `;
-        }
-
-        const numMatch = trimmed.match(/^(\d+\.)\s+(.+)$/);
+        const numMatch = trimmed.match(/^(\d+\.)\s+(.*)$/);
         if (numMatch) {
-          return `
-            <div class="grid grid-cols-[24px_1fr] items-baseline pl-2 sm:pl-4">
-              <span class="font-semibold">${escapeHTML(numMatch[1])}</span>
-              <span>${escapeHTML(numMatch[2])}</span>
-            </div>
-          `;
+          return `<div class="grid grid-cols-[24px_1fr] gap-1 items-start"><span class="font-semibold">${escapeHTML(numMatch[1])}</span><span>${escapeHTML(numMatch[2])}</span></div>`;
         }
 
-        return `<p class="indent-6">${escapeHTML(trimmed)}</p>`;
+        const colonIdx = trimmed.indexOf(':');
+        if (colonIdx > 0 && colonIdx <= 28 && !trimmed.endsWith(':')) {
+          const label = trimmed.slice(0, colonIdx).trim();
+          const val = trimmed.slice(colonIdx + 1).trim();
+          return `<div class="grid grid-cols-[150px_12px_1fr] sm:grid-cols-[175px_14px_1fr] items-start"><span>${escapeHTML(label)}</span><span class="text-center">:</span><span class="font-medium">${escapeHTML(val)}</span></div>`;
+        }
+
+        return `<p>${escapeHTML(trimmed)}</p>`;
       }).join('');
     }
 
-    function openPrintModal(reqId) {
+    function openPrintPreview(reqId) {
       const req = letterRequests.find(r => String(r.id) === String(reqId));
       if (!req) return;
 
-      const desaName = appSettings.desa || 'Makam';
-      const kecName = appSettings.kecamatan || 'Rembang';
-      const kabName = appSettings.kabupaten || 'Purbalingga';
-
       document.getElementById('print-kop-logo').src = appSettings.logoUrl || DEFAULT_SETTINGS.logoUrl;
-      document.getElementById('print-kop-kab').textContent = `PEMERINTAH KABUPATEN ${kabName.toUpperCase()}`;
-      document.getElementById('print-kop-kec').textContent = `KECAMATAN ${kecName.toUpperCase()}`;
-      document.getElementById('print-kop-desa').textContent = `DESA ${desaName.toUpperCase()}`;
-      document.getElementById('print-kop-alamat').textContent = appSettings.alamat || `Desa ${desaName}, Kec. ${kecName}, Kab. ${kabName}`;
+      document.getElementById('print-kop-kab').textContent = `Pemerintah Kabupaten ${appSettings.kabupaten || 'Purbalingga'}`;
+      document.getElementById('print-kop-kec').textContent = `Kecamatan ${appSettings.kecamatan || 'Rembang'}`;
+      document.getElementById('print-kop-desa').textContent = `Desa ${appSettings.desa || 'Makam'}`;
+      document.getElementById('print-kop-alamat').textContent = `Alamat: ${appSettings.alamat || 'Desa Makam, Kec. Rembang, Kab. Purbalingga'}`;
 
-      document.getElementById('print-letter-title').textContent = (req.templateNama || 'SURAT KETERANGAN').toUpperCase();
-      document.getElementById('print-letter-number').textContent = `Nomor: ${req.nomorSurat || '470 / ..... / DS / 2026'}`;
+      document.getElementById('print-letter-title').textContent = req.templateNama || 'SURAT KETERANGAN';
+      document.getElementById('print-letter-number').textContent = `Nomor: ${req.nomorSurat || '470 / .... / DS / 2026'}`;
       document.getElementById('print-letter-body').innerHTML = formatLetterBodyForPrint(req.customBody);
 
-      const dateFormatted = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-      document.getElementById('print-date-city').textContent = `${desaName}, ${dateFormatted}`;
-      document.getElementById('print-signer-head').textContent = `Kepala Desa ${desaName}`;
-      document.getElementById('print-signer-title').textContent = appSettings.signerTitle && appSettings.signerTitle !== `Kepala Desa ${desaName}` ? appSettings.signerTitle : '';
-      document.getElementById('print-signer-name').textContent = (appSettings.kades || `KEPALA DESA ${desaName}`).toUpperCase();
+      const tglText = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('print-date-city').textContent = `${appSettings.desa || 'Makam'}, ${tglText}`;
+      document.getElementById('print-signer-head').textContent = `Kepala Desa ${appSettings.desa || 'Makam'}`;
+      document.getElementById('print-signer-title').textContent = appSettings.signerTitle && appSettings.signerTitle !== `Kepala Desa ${appSettings.desa || 'Makam'}` ? appSettings.signerTitle : '';
+      document.getElementById('print-signer-name').textContent = appSettings.kades || 'KEPALA DESA MAKAM';
 
       const modal = document.getElementById('print-preview-modal');
       modal.classList.remove('hidden');
@@ -2986,7 +2755,7 @@ function saveSheetRows(ss, name, list) {
       const container = document.getElementById('main-content');
       const scopedRes = getScopedResidents();
       const q = (bantuanResidentSearchQuery || '').trim().toLowerCase();
-      const filteredSelectRes = q
+      const filteredRes = q
         ? scopedRes.filter(r =>
             String(r.nama || '').toLowerCase().includes(q) ||
             String(r.nik || '').toLowerCase().includes(q) ||
@@ -3002,58 +2771,65 @@ function saveSheetRows(ss, name, list) {
 
       container.innerHTML = `
         <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
-          <h3 class="text-sm font-extrabold text-slate-900">Tetapkan Penerima Bantuan Sosial</h3>
-          <p class="text-[11px] text-slate-500 mb-3">Cari nama / NIK warga terlebih dahulu agar mudah memilih warga yang akan diberi label penerima bantuan.</p>
+          <h3 class="text-sm font-extrabold text-slate-900 mb-3">Tambahkan Label Penerima Bantuan Sosial</h3>
           <form onsubmit="assignBantuanToResident(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <div class="sm:col-span-3">
-              <input type="text" id="bantuan-resident-search" value="${escapeHTML(bantuanResidentSearchQuery)}" oninput="filterBantuanResidentSelect(this.value)" placeholder="Cari Nama / NIK / RT..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+            <div class="sm:col-span-4">
+              <input type="text" id="bantuan-resident-search" value="${escapeHTML(bantuanResidentSearchQuery)}" oninput="filterBantuanResidentSelect(this.value)" placeholder="Cari Nama / NIK / No. KK / RT..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
             </div>
             <div class="sm:col-span-4">
               <select id="bantuan-resident-select" required class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
-                ${filteredSelectRes.length === 0
+                ${filteredRes.length === 0
                   ? `<option value="">-- Warga tidak ditemukan --</option>`
-                  : filteredSelectRes.map(r => `<option value="${escapeHTML(r.nik)}">${escapeHTML(r.nama)} (NIK: ${escapeHTML(r.nik)} • RT ${escapeHTML(r.rt)})</option>`).join('')}
+                  : filteredRes.map(r => `<option value="${escapeHTML(r.nik)}">${escapeHTML(r.nama)} (NIK: ${escapeHTML(r.nik)} • RT ${escapeHTML(r.rt)})</option>`).join('')}
               </select>
             </div>
-            <div class="sm:col-span-3">
-              <select id="bantuan-type-select" required class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+            <div class="sm:col-span-2">
+              <select id="bantuan-type-select" required class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
                 ${bantuanTypes.map(b => `<option value="${escapeHTML(b)}">${escapeHTML(b)}</option>`).join('')}
               </select>
             </div>
             <div class="sm:col-span-2">
-              <button type="submit" class="w-full h-9 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">+ Tambahkan</button>
+              <button type="submit" class="w-full h-9 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">+ Beri Bantuan</button>
             </div>
           </form>
         </div>
 
         <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
-          <h3 class="text-sm font-extrabold text-slate-900 mb-3">Daftar Warga Penerima Bantuan</h3>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Daftar Warga Penerima Bantuan Sosial</h3>
+              <p class="text-[11px] text-slate-500">Total ${recipients.length} warga tercatat menerima bantuan sosial aktif.</p>
+            </div>
+          </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="text-slate-600 uppercase">
                   <th class="w-10 text-center">No</th>
-                  <th>Nama Warga</th>
-                  <th>NIK & Wilayah</th>
+                  <th>Nama Warga & NIK</th>
+                  <th>Wilayah</th>
                   <th>Program Bantuan Diterima</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${recipients.length === 0 ? `
-                  <tr><td colspan="4" class="text-center py-6 text-xs text-slate-400">Belum ada warga penerima bantuan.</td></tr>
+                  <tr><td colspan="4" class="text-center py-6 text-xs text-slate-400">Belum ada warga yang ditandai sebagai penerima bantuan.</td></tr>
                 ` : recipients.map((r, idx) => {
-                  const bList = Array.isArray(r.bantuan) ? r.bantuan : String(r.bantuan).split(',').map(s => s.trim()).filter(Boolean);
+                  const list = Array.isArray(r.bantuan) ? r.bantuan : String(r.bantuan).split(',').map(s => s.trim()).filter(Boolean);
                   return `
-                    <tr>
+                    <tr class="hover:bg-slate-50/80">
                       <td class="text-center font-bold text-slate-500">${idx + 1}</td>
-                      <td class="font-bold text-slate-900 text-xs">${escapeHTML(r.nama)}</td>
-                      <td class="text-xs text-slate-600">${escapeHTML(r.nik)} • RT ${escapeHTML(r.rt)}/RW ${escapeHTML(r.rw)}</td>
+                      <td>
+                        <p class="font-bold text-slate-900 text-xs">${escapeHTML(r.nama)}</p>
+                        <p class="font-mono text-[10px] text-slate-500">NIK: ${escapeHTML(r.nik)}</p>
+                      </td>
+                      <td class="text-xs font-bold text-slate-700 whitespace-nowrap">RT ${escapeHTML(r.rt)} / RW ${escapeHTML(r.rw)}</td>
                       <td>
                         <div class="flex flex-wrap gap-1.5">
-                          ${bList.map(b => `
+                          ${list.map(b => `
                             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[11px] font-bold">
                               ${escapeHTML(b)}
-                              <button type="button" onclick="removeBantuanFromResident('${escapeHTML(r.nik)}', '${escapeHTML(b)}')" class="text-rose-500 hover:text-rose-700 ml-1">&times;</button>
+                              <button type="button" onclick="removeBantuanFromResident('${escapeHTML(r.id)}', '${escapeHTML(b)}')" class="text-rose-500 hover:text-rose-700 font-extrabold ml-0.5" title="Hapus label">&times;</button>
                             </span>
                           `).join('')}
                         </div>
@@ -3092,42 +2868,81 @@ function saveSheetRows(ss, name, list) {
       e.preventDefault();
       const nik = document.getElementById('bantuan-resident-select').value;
       const jenis = document.getElementById('bantuan-type-select').value;
-      if (!nik) {
-        showToast('Silakan pilih warga yang valid terlebih dahulu.', 'error');
+      if (!nik || !jenis) return;
+
+      const idx = residents.findIndex(r => String(r.nik).trim() === String(nik).trim());
+      if (idx === -1) return;
+
+      const currentList = Array.isArray(residents[idx].bantuan)
+        ? residents[idx].bantuan
+        : (residents[idx].bantuan ? String(residents[idx].bantuan).split(',').map(s => s.trim()).filter(Boolean) : []);
+
+      if (currentList.includes(jenis)) {
+        showToast(`${residents[idx].nama} sudah terdaftar menerima ${jenis}.`, 'info');
         return;
       }
-      const res = residents.find(r => String(r.nik) === String(nik));
-      if (!res) return;
-      const current = Array.isArray(res.bantuan) ? res.bantuan : (res.bantuan ? String(res.bantuan).split(',').map(s => s.trim()).filter(Boolean) : []);
-      if (!current.includes(jenis)) {
-        current.push(jenis);
-        res.bantuan = current;
-        saveAllDataToLocal({
-          residentDelta: {
-            type: 'update',
-            record: { ...res, bantuan: current.join(', ') }
-          }
-        });
-        renderBantuanPage();
-        showToast(`Bantuan ${jenis} berhasil ditambahkan ke ${res.nama}.`, 'success');
-      } else {
-        showToast('Warga sudah terdaftar pada bantuan tersebut.', 'info');
-      }
-    }
 
-    function removeBantuanFromResident(nik, jenis) {
-      const res = residents.find(r => String(r.nik) === String(nik));
-      if (!res) return;
-      const current = Array.isArray(res.bantuan) ? res.bantuan : String(res.bantuan || '').split(',').map(s => s.trim()).filter(Boolean);
-      res.bantuan = current.filter(b => b !== jenis);
+      currentList.push(jenis);
+      residents[idx].bantuan = currentList;
       saveAllDataToLocal({
         residentDelta: {
           type: 'update',
-          record: { ...res, bantuan: res.bantuan.join(', ') }
+          record: { ...residents[idx], bantuan: currentList.join(', ') }
         }
       });
       renderBantuanPage();
-      showToast('Program bantuan dihapus dari warga.', 'info');
+      if (window.lucide) lucide.createIcons();
+      showToast(`${jenis} ditambahkan untuk ${residents[idx].nama}.`, 'success');
+    }
+
+    function removeBantuanFromResident(resId, jenis) {
+      const idx = residents.findIndex(r => String(r.id) === String(resId));
+      if (idx === -1) return;
+      const currentList = Array.isArray(residents[idx].bantuan)
+        ? residents[idx].bantuan
+        : (residents[idx].bantuan ? String(residents[idx].bantuan).split(',').map(s => s.trim()).filter(Boolean) : []);
+      residents[idx].bantuan = currentList.filter(b => b !== jenis);
+      saveAllDataToLocal({
+        residentDelta: {
+          type: 'update',
+          record: { ...residents[idx], bantuan: residents[idx].bantuan.join(', ') }
+        }
+      });
+      renderBantuanPage();
+      if (window.lucide) lucide.createIcons();
+      showToast(`Label bantuan ${jenis} dihapus.`, 'info');
+    }
+
+    function renderTemplatesPage() {
+      const container = document.getElementById('main-content');
+      container.innerHTML = `
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Daftar Master Format Jenis Surat</h3>
+              <p class="text-[11px] text-slate-500">Atur template redaksi surat keterangan yang dapat dipilih warga maupun perangkat.</p>
+            </div>
+            <button type="button" onclick="openTemplateModal()" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 self-start sm:self-auto">
+              <i data-lucide="file-plus-2" class="w-4 h-4"></i> Tambah Format Surat
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${letterTemplates.map(tpl => `
+              <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 flex flex-col justify-between gap-3">
+                <div>
+                  <span class="px-2 py-0.5 rounded-md bg-violet-100 text-violet-700 text-[10px] font-bold">${escapeHTML(tpl.kode)}</span>
+                  <h4 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHTML(tpl.nama)}</h4>
+                  <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(tpl.deskripsi || '-')}</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-200/60">
+                  <button type="button" onclick="openTemplateModal('${escapeHTML(tpl.id)}')" class="px-3 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-bold">Edit Template</button>
+                  <button type="button" onclick="deleteLetterTemplate('${escapeHTML(tpl.id)}')" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold">Hapus</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
     }
 
     function renderGiatPage() {
@@ -3135,63 +2950,67 @@ function saveSheetRows(ss, name, list) {
       const scopedRes = getScopedResidents();
 
       container.innerHTML = `
+        <datalist id="giat-residents-datalist">
+          ${scopedRes.map(r => `<option value="${escapeHTML(r.nik)}">${escapeHTML(r.nama)} • RT ${escapeHTML(r.rt)}/RW ${escapeHTML(r.rw)}</option>`).join('')}
+        </datalist>
+
         <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
-          <h3 class="text-sm font-extrabold text-slate-900 mb-3">Tambah Kelompok Giat Warga</h3>
-          <form onsubmit="addGiatGroup(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <input type="text" id="giat-nama" required placeholder="Nama Kelompok (PKK / Karang Taruna)" class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
-            <input type="text" id="giat-kategori" required placeholder="Kategori (Sosial / Ekonomi)" class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
-            <input type="text" id="giat-jadwal" required placeholder="Jadwal (Minggu Pagi)" class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
-            <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">+ Tambah Kelompok</button>
+          <h3 class="text-sm font-extrabold text-slate-900 mb-3">Tambah Kelompok Giat Warga Baru</h3>
+          <form onsubmit="addGiatGroup(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-4">
+              <input type="text" id="giat-nama" required placeholder="Nama Kelompok (Misal: PKK / Karang Taruna)" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+            </div>
+            <div class="sm:col-span-3">
+              <input type="text" id="giat-kategori" required placeholder="Kategori (UMKM / Tani / Sosial)" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+            </div>
+            <div class="sm:col-span-3">
+              <input type="text" id="giat-jadwal" required placeholder="Jadwal Kegiatan (Misal: Minggu Pagi)" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="w-full h-9 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">+ Buat Kelompok</button>
+            </div>
           </form>
         </div>
 
-        <datalist id="giat-warga-datalist">
-          ${scopedRes.map(r => `<option value="${escapeHTML(r.nik)} - ${escapeHTML(r.nama)}">RT ${escapeHTML(r.rt)} / RW ${escapeHTML(r.rw)} • ${escapeHTML(r.pekerjaan || '-')}</option>`).join('')}
-        </datalist>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${giatGroups.length === 0 ? `
+            <div class="md:col-span-2 ui-card p-8 text-center text-xs text-slate-400">Belum ada kelompok giat warga terdaftar.</div>
+          ` : giatGroups.map(g => {
+            const memberNiks = Array.isArray(g.anggotaNiks) ? g.anggotaNiks : (g.anggotaNiks ? String(g.anggotaNiks).split(',').map(s => s.trim()).filter(Boolean) : []);
+            const members = memberNiks.map(nik => residents.find(r => String(r.nik).trim() === String(nik).trim()) || { nik, nama: `NIK: ${nik}`, rt: '-', rw: '-' });
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          ${giatGroups.map(g => {
-            const members = Array.isArray(g.anggotaNiks) ? g.anggotaNiks : (g.anggotaNiks ? String(g.anggotaNiks).split(',').map(s => s.trim()).filter(Boolean) : []);
             return `
-              <div class="ui-card p-4 border border-slate-200/70 flex flex-col justify-between space-y-3">
+              <div class="ui-card p-4 sm:p-5 border border-slate-200/70 flex flex-col justify-between gap-3">
                 <div>
-                  <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                  <div class="flex items-start justify-between gap-2">
                     <div>
-                      <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[10px] font-bold uppercase">${escapeHTML(g.kategori)}</span>
+                      <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">${escapeHTML(g.kategori || 'Kegiatan Warga')}</span>
                       <h4 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHTML(g.nama)}</h4>
-                      <p class="text-[11px] text-slate-500">Jadwal: ${escapeHTML(g.jadwal)} • <strong class="text-slate-700">${members.length} Anggota</strong></p>
+                      <p class="text-[11px] text-slate-500">Jadwal: ${escapeHTML(g.jadwal || '-')} • <strong class="text-slate-700">${members.length} Anggota</strong></p>
                     </div>
-                    <button type="button" onclick="deleteGiatGroup('${escapeHTML(g.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold shrink-0">Hapus Kelompok</button>
+                    ${currentUser.role === 'superadmin' ? `
+                      <button type="button" onclick="deleteGiatGroup('${escapeHTML(g.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold">Hapus</button>
+                    ` : ''}
                   </div>
 
-                  <form onsubmit="addMemberToGiatGroup(event, '${escapeHTML(g.id)}')" class="mt-3 flex gap-2">
-                    <input type="text" id="giat-member-input-${escapeHTML(g.id)}" list="giat-warga-datalist" required placeholder="Ketik Nama atau NIK warga..." class="flex-1 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
-                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0">+ Tambah Anggota</button>
+                  <form onsubmit="addMemberToGiatGroup(event, '${escapeHTML(g.id)}')" class="mt-3 pt-3 border-t border-slate-100 flex gap-2">
+                    <input type="text" id="giat-add-nik-${escapeHTML(g.id)}" list="giat-residents-datalist" required placeholder="Ketik Nama atau NIK Warga..." class="flex-1 px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">+ Anggota</button>
                   </form>
 
-                  <div class="mt-3">
-                    <p class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Daftar Anggota Kegiatan:</p>
+                  <div class="mt-3 space-y-1.5 max-h-44 overflow-y-auto pr-1">
                     ${members.length === 0 ? `
-                      <p class="text-xs text-slate-400 italic py-2 px-3 rounded-xl bg-slate-50 border border-slate-100">Belum ada warga yang ditambahkan ke kegiatan ini.</p>
-                    ` : `
-                      <div class="max-h-44 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl bg-slate-50/60">
-                        ${members.map((nik, mIdx) => {
-                          const w = residents.find(r => String(r.nik).trim() === String(nik).trim());
-                          const namaWarga = w ? w.nama : 'Warga (' + nik + ')';
-                          const infoWilayah = w ? `RT ${w.rt}/RW ${w.rw}` : nik;
-                          return `
-                            <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                              <div class="min-w-0 truncate">
-                                <span class="font-bold text-slate-500 mr-1.5">${mIdx + 1}.</span>
-                                <span class="font-bold text-slate-800">${escapeHTML(namaWarga)}</span>
-                                <span class="text-[10px] text-slate-500 ml-1">(${escapeHTML(infoWilayah)})</span>
-                              </div>
-                              <button type="button" onclick="removeMemberFromGiatGroup('${escapeHTML(g.id)}', '${escapeHTML(nik)}')" class="text-rose-500 hover:text-rose-700 font-bold text-[11px] shrink-0">Keluarkan</button>
-                            </div>
-                          `;
-                        }).join('')}
+                      <p class="text-[11px] text-slate-400 italic">Belum ada anggota ditambahkan pada kelompok ini.</p>
+                    ` : members.map((m, idx) => `
+                      <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100 text-xs">
+                        <div class="min-w-0 truncate">
+                          <span class="font-bold text-slate-500 mr-1">${idx + 1}.</span>
+                          <span class="font-bold text-slate-800">${escapeHTML(m.nama)}</span>
+                          <span class="text-[10px] text-slate-400 ml-1">(RT ${escapeHTML(m.rt)}/RW ${escapeHTML(m.rw)})</span>
+                        </div>
+                        <button type="button" onclick="removeMemberFromGiatGroup('${escapeHTML(g.id)}', '${escapeHTML(m.nik)}')" class="text-rose-500 hover:text-rose-700 font-bold text-xs shrink-0" title="Keluarkan Anggota">&times;</button>
                       </div>
-                    `}
+                    `).join('')}
                   </div>
                 </div>
               </div>
@@ -3201,57 +3020,14 @@ function saveSheetRows(ss, name, list) {
       `;
     }
 
-    function addMemberToGiatGroup(e, groupId) {
-      e.preventDefault();
-      const inp = document.getElementById(`giat-member-input-${groupId}`);
-      const rawVal = (inp ? inp.value : '').trim();
-      if (!rawVal) return;
-
-      const nikCandidate = rawVal.includes(' - ') ? rawVal.split(' - ')[0].trim() : rawVal;
-      const foundResident = residents.find(r =>
-        String(r.nik).trim() === nikCandidate ||
-        String(r.nama).trim().toLowerCase() === rawVal.toLowerCase()
-      );
-
-      if (!foundResident) {
-        showToast('Data warga tidak ditemukan. Pilih dari daftar penduduk yang muncul.', 'error');
-        return;
-      }
-
-      const group = giatGroups.find(g => String(g.id) === String(groupId));
-      if (!group) return;
-      const members = Array.isArray(group.anggotaNiks) ? group.anggotaNiks : (group.anggotaNiks ? String(group.anggotaNiks).split(',').map(s => s.trim()).filter(Boolean) : []);
-
-      if (members.includes(String(foundResident.nik).trim())) {
-        showToast(`${foundResident.nama} sudah terdaftar sebagai anggota ${group.nama}.`, 'info');
-        return;
-      }
-
-      members.push(String(foundResident.nik).trim());
-      group.anggotaNiks = members;
-      saveAllDataToLocal();
-      renderGiatPage();
-      if (window.lucide) lucide.createIcons();
-      showToast(`${foundResident.nama} berhasil ditambahkan ke ${group.nama}.`, 'success');
-    }
-
-    function removeMemberFromGiatGroup(groupId, nik) {
-      const group = giatGroups.find(g => String(g.id) === String(groupId));
-      if (!group) return;
-      const members = Array.isArray(group.anggotaNiks) ? group.anggotaNiks : String(group.anggotaNiks || '').split(',').map(s => s.trim()).filter(Boolean);
-      group.anggotaNiks = members.filter(m => String(m).trim() !== String(nik).trim());
-      saveAllDataToLocal();
-      renderGiatPage();
-      if (window.lucide) lucide.createIcons();
-      showToast('Anggota dikeluarkan dari kelompok giat.', 'info');
-    }
-
     function addGiatGroup(e) {
       e.preventDefault();
       const nama = document.getElementById('giat-nama').value.trim();
       const kategori = document.getElementById('giat-kategori').value.trim();
       const jadwal = document.getElementById('giat-jadwal').value.trim();
-      giatGroups.unshift({
+      if (!nama) return;
+
+      giatGroups.push({
         id: 'giat-' + Date.now(),
         nama,
         kategori,
@@ -3262,7 +3038,7 @@ function saveSheetRows(ss, name, list) {
       saveAllDataToLocal();
       renderGiatPage();
       if (window.lucide) lucide.createIcons();
-      showToast(`Kelompok giat "${nama}" berhasil ditambahkan.`, 'success');
+      showToast(`Kelompok "${nama}" berhasil ditambahkan.`, 'success');
     }
 
     function deleteGiatGroup(id) {
@@ -3275,36 +3051,49 @@ function saveSheetRows(ss, name, list) {
       });
     }
 
-    function renderTemplatesPage() {
-      const container = document.getElementById('main-content');
-      container.innerHTML = `
-        <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-900">Master Varian Jenis Surat</h3>
-              <p class="text-[11px] text-slate-500">Kelola template surat keterangan yang tersedia bagi warga dan admin.</p>
-            </div>
-            <button type="button" onclick="openTemplateModal()" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 self-start sm:self-auto">
-              <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Format Surat
-            </button>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            ${letterTemplates.map(t => `
-              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between gap-3">
-                <div>
-                  <span class="px-2 py-0.5 rounded-md bg-violet-100 text-violet-700 font-mono text-[10px] font-bold">${escapeHTML(t.kode)}</span>
-                  <h4 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHTML(t.nama)}</h4>
-                  <p class="text-xs text-slate-600 mt-0.5">${escapeHTML(t.deskripsi)}</p>
-                </div>
-                <div class="flex justify-end gap-2 pt-2 border-t border-slate-200/70">
-                  <button type="button" onclick="openTemplateModal('${escapeHTML(t.id)}')" class="px-3 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-bold">Edit Format</button>
-                  <button type="button" onclick="deleteLetterTemplate('${escapeHTML(t.id)}')" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold">Hapus</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
+    function addMemberToGiatGroup(e, groupId) {
+      e.preventDefault();
+      const inp = document.getElementById(`giat-add-nik-${groupId}`);
+      const rawQuery = (inp ? inp.value : '').trim();
+      if (!rawQuery) return;
+
+      const foundRes = residents.find(r =>
+        String(r.nik).trim() === rawQuery ||
+        String(r.nama || '').toLowerCase() === rawQuery.toLowerCase() ||
+        String(r.nama || '').toLowerCase().includes(rawQuery.toLowerCase())
+      );
+
+      if (!foundRes) {
+        showToast('Warga tidak ditemukan di Data Penduduk.', 'error');
+        return;
+      }
+
+      const group = giatGroups.find(g => String(g.id) === String(groupId));
+      if (!group) return;
+      if (!Array.isArray(group.anggotaNiks)) {
+        group.anggotaNiks = group.anggotaNiks ? String(group.anggotaNiks).split(',').map(s => s.trim()).filter(Boolean) : [];
+      }
+
+      if (group.anggotaNiks.includes(String(foundRes.nik).trim())) {
+        showToast(`${foundRes.nama} sudah terdaftar di kelompok ini.`, 'info');
+        return;
+      }
+
+      group.anggotaNiks.push(String(foundRes.nik).trim());
+      saveAllDataToLocal();
+      renderGiatPage();
+      if (window.lucide) lucide.createIcons();
+      showToast(`${foundRes.nama} ditambahkan ke ${group.nama}.`, 'success');
+    }
+
+    function removeMemberFromGiatGroup(groupId, nik) {
+      const group = giatGroups.find(g => String(g.id) === String(groupId));
+      if (!group || !Array.isArray(group.anggotaNiks)) return;
+      group.anggotaNiks = group.anggotaNiks.filter(n => String(n).trim() !== String(nik).trim());
+      saveAllDataToLocal();
+      renderGiatPage();
+      if (window.lucide) lucide.createIcons();
+      showToast('Anggota dikeluarkan dari kelompok.', 'info');
     }
 
     function openTemplateModal(id = '') {
@@ -3699,6 +3488,191 @@ function saveSheetRows(ss, name, list) {
       renderPengaturanPage();
       if (window.lucide) lucide.createIcons();
       showToast(`Data RT ${rt} dihapus.`, 'info');
+    }
+
+    function getGoogleAppsScriptTemplateCode() {
+      return `function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'pull';
+
+  if (action === 'pull') {
+    var configRows = getSheetRows(ss, 'Konfigurasi');
+    var configObj = configRows.length > 0 ? configRows[0] : {};
+    if (!configObj.spreadsheetUrl) {
+      configObj.spreadsheetUrl = ss.getUrl();
+      saveSheetRows(ss, 'Konfigurasi', [configObj]);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'success',
+      config: configObj,
+      superAdmins: getSheetRows(ss, 'SuperAdmin'),
+      residents: getSheetRows(ss, 'Penduduk'),
+      templates: getSheetRows(ss, 'TemplateSurat'),
+      requests: getSheetRows(ss, 'PermohonanSurat'),
+      giatGroups: getSheetRows(ss, 'KelompokGiat'),
+      wilayahRws: getSheetRows(ss, 'WilayahRW'),
+      wilayahRts: getSheetRows(ss, 'WilayahRT')
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var payload = JSON.parse(e.postData.contents);
+
+  var configData = payload.config || {};
+  configData.spreadsheetUrl = ss.getUrl();
+  configData.updatedAt = new Date().toISOString();
+  saveSheetRows(ss, 'Konfigurasi', [configData]);
+
+  if (Array.isArray(payload.superAdmins)) saveSheetRows(ss, 'SuperAdmin', payload.superAdmins);
+  if (payload.residentDelta) {
+    applyResidentDelta(ss, payload.residentDelta);
+  } else if (Array.isArray(payload.residents)) {
+    saveSheetRows(ss, 'Penduduk', payload.residents);
+  }
+  if (Array.isArray(payload.templates)) saveSheetRows(ss, 'TemplateSurat', payload.templates);
+  if (Array.isArray(payload.requests)) saveSheetRows(ss, 'PermohonanSurat', payload.requests);
+  if (Array.isArray(payload.giatGroups)) saveSheetRows(ss, 'KelompokGiat', payload.giatGroups);
+  if (Array.isArray(payload.wilayahRws)) saveSheetRows(ss, 'WilayahRW', payload.wilayahRws);
+  if (Array.isArray(payload.wilayahRts)) saveSheetRows(ss, 'WilayahRT', payload.wilayahRts);
+
+  return ContentService.createTextOutput(JSON.stringify({
+    status: 'saved',
+    spreadsheetUrl: ss.getUrl()
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function applyResidentDelta(ss, delta) {
+  var sheet = ss.getSheetByName('Penduduk') || ss.insertSheet('Penduduk');
+  var defaultHeaders = ['id','nik','kk','nama','pin','jk','tempatLahir','tglLahir','rw','rt','status','agama','pekerjaan','alamat','bantuan'];
+  if (sheet.getLastRow() === 0) sheet.appendRow(defaultHeaders);
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+
+  if (delta.type === 'append' && delta.record) {
+    sheet.appendRow(headers.map(function(h) { return delta.record[h] !== undefined ? delta.record[h] : ''; }));
+    return;
+  }
+  var values = sheet.getDataRange().getValues();
+  var idCol = headers.indexOf('id');
+  var nikCol = headers.indexOf('nik');
+  for (var i = 1; i < values.length; i++) {
+    var matchId = idCol !== -1 && delta.record && String(values[i][idCol]) === String(delta.record.id);
+    var matchDel = (idCol !== -1 && delta.id && String(values[i][idCol]) === String(delta.id)) ||
+                   (nikCol !== -1 && delta.nik && String(values[i][nikCol]).replace(/^'/, '') === String(delta.nik));
+    if (delta.type === 'update' && matchId) {
+      sheet.getRange(i + 1, 1, 1, headers.length).setValues([headers.map(function(h) { return delta.record[h] !== undefined ? delta.record[h] : ''; })]);
+      return;
+    }
+    if (delta.type === 'delete' && matchDel) {
+      sheet.deleteRow(i + 1);
+      return;
+    }
+  }
+}
+
+function getSheetRows(ss, name) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) return [];
+  var values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  var headers = values[0];
+  return values.slice(1).map(function(row) {
+    var obj = {};
+    headers.forEach(function(h, i) { obj[h] = row[i]; });
+    return obj;
+  });
+}
+
+function saveSheetRows(ss, name, list) {
+  var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
+  var existingHeaders = sheet.getLastColumn() > 0 ? sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0] : [];
+  sheet.clearContents();
+  if (!list || list.length === 0) {
+    if (existingHeaders.length > 0) sheet.appendRow(existingHeaders);
+    return;
+  }
+  var headers = Object.keys(list[0]);
+  sheet.appendRow(headers);
+  list.forEach(function(item) {
+    sheet.appendRow(headers.map(function(h) {
+      var val = item[h];
+      return Array.isArray(val) ? val.join(', ') : (val !== undefined && val !== null ? val : '');
+    }));
+  });
+}`;
+    }
+
+    function copyAppsScriptCode() {
+      const codeEl = document.getElementById('appscript-code-block');
+      if (!codeEl) return;
+      const ta = document.createElement('textarea');
+      ta.value = codeEl.textContent;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Kode Kode.gs berhasil disalin ke clipboard.', 'success');
+    }
+
+    function renderAppScriptPage() {
+      const container = document.getElementById('main-content');
+      const baseUrl = window.location.href.split('?')[0];
+      const shareUrl = appScriptUrl ? `${baseUrl}?db=${encodeURIComponent(appScriptUrl)}` : baseUrl;
+
+      container.innerHTML = `
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Koneksi Google Spreadsheet & Apps Script</h3>
+              <p class="text-[11px] text-slate-500">Data penduduk dibaca langsung dari Spreadsheet dan hanya mengirim baris baru saat input warga baru.</p>
+            </div>
+            ${spreadsheetUrl ? `
+              <a href="${escapeHTML(spreadsheetUrl)}" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka File Spreadsheet
+              </a>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">URL Web App Google Apps Script (/exec)</label>
+              <input type="text" id="appscript-url-input" value="${escapeHTML(appScriptUrl)}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-700 mb-1">URL Google Spreadsheet</label>
+              <input type="text" id="spreadsheet-url-input" value="${escapeHTML(spreadsheetUrl)}" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="saveAndPushDatabaseSettings()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">Simpan & Sinkronkan Pengaturan</button>
+            <button type="button" onclick="pullFromGoogleAppScript(false)" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">Baca Data Terbaru dari Spreadsheet</button>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Tautan Akses Cepat Perangkat Lain (Otomatis Terhubung DB)</label>
+            <div class="flex gap-2">
+              <input type="text" id="share-db-link-input" readonly value="${escapeHTML(shareUrl)}" class="flex-1 px-3 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-700" />
+              <button type="button" onclick="copyShareDbLink()" class="px-3.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold shrink-0">Salin Link</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Kode Google Apps Script (Kode.gs)</h3>
+              <p class="text-[11px] text-slate-500">Salin kode di bawah ini ke menu Ekstensi &rarr; Apps Script di Google Spreadsheet Anda.</p>
+            </div>
+            <button type="button" onclick="copyAppsScriptCode()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Kode.gs
+            </button>
+          </div>
+          <pre id="appscript-code-block" class="p-3.5 rounded-xl bg-slate-900 text-emerald-300 text-[11px] font-mono overflow-x-auto max-h-96 leading-relaxed">${escapeHTML(getGoogleAppsScriptTemplateCode())}</pre>
+        </div>
+      `;
     }
 
     function copyShareDbLink() {
