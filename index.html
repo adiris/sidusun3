@@ -1808,6 +1808,7 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="text-slate-600">
+                  <th class="w-10 text-center">No</th>
                   <th>Tanggal</th>
                   <th>Pemohon</th>
                   <th>Jenis Surat</th>
@@ -1816,8 +1817,9 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${scopedRequests.slice(0, 6).map(req => `
+                ${scopedRequests.slice(0, 6).map((req, idx) => `
                   <tr>
+                    <td class="text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
                     <td>${escapeHTML(formatCleanDate(req.tanggal))}</td>
                     <td class="font-semibold text-slate-900">${escapeHTML(req.namaPemohon)} <span class="text-xs font-normal text-slate-400">(RT ${escapeHTML(req.rt)})</span></td>
                     <td>${escapeHTML(req.templateNama)}</td>
@@ -1826,7 +1828,7 @@
                       <button type="button" onclick="openPrintModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Pratinjau</button>
                     </td>
                   </tr>
-                `).join('') || `<tr><td colspan="5" class="text-center text-slate-400 py-6 text-xs">Belum ada permohonan surat tercatat.</td></tr>`}
+                `).join('') || `<tr><td colspan="6" class="text-center text-slate-400 py-6 text-xs">Belum ada permohonan surat tercatat.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -1990,6 +1992,7 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="text-slate-600">
+                  <th class="w-10 text-center">No</th>
                   <th>NIK & Nama</th>
                   <th>JK / TTL</th>
                   <th>RT / RW</th>
@@ -2025,8 +2028,9 @@
         list = list.filter(r => String(r.nama).toLowerCase().includes(q) || String(r.nik).includes(q));
       }
 
-      tbody.innerHTML = list.map(r => `
+      tbody.innerHTML = list.map((r, idx) => `
         <tr>
+          <td class="text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
           <td>
             <div class="font-bold text-slate-900">${escapeHTML(r.nama)}</div>
             <div class="text-[11px] font-mono text-slate-500">NIK: ${escapeHTML(r.nik)}</div>
@@ -2043,7 +2047,7 @@
             <button type="button" onclick="deleteResident('${escapeHTML(r.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold">Hapus</button>
           </td>
         </tr>
-      `).join('') || `<tr><td colspan="5" class="text-center text-slate-400 py-6 text-xs">Data penduduk tidak ditemukan.</td></tr>`;
+      `).join('') || `<tr><td colspan="6" class="text-center text-slate-400 py-6 text-xs">Data penduduk tidak ditemukan.</td></tr>`;
     }
 
     function resetResidentForm() {
@@ -2174,6 +2178,7 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="text-slate-600">
+                  <th class="w-10 text-center">No</th>
                   <th>Tanggal</th>
                   <th>Pemohon</th>
                   <th>Jenis Surat</th>
@@ -2183,8 +2188,9 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${list.map(req => `
+                ${list.map((req, idx) => `
                   <tr>
+                    <td class="text-center font-semibold text-slate-400 text-xs whitespace-nowrap">${idx + 1}</td>
                     <td class="whitespace-nowrap">${escapeHTML(formatCleanDate(req.tanggal))}</td>
                     <td class="whitespace-nowrap">
                       <div class="font-bold text-slate-900">${escapeHTML(req.namaPemohon)}</div>
@@ -2199,7 +2205,7 @@
                       ${currentUser.role !== 'warga' ? `<button type="button" onclick="deleteLetterRequest('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold">Hapus</button>` : ''}
                     </td>
                   </tr>
-                `).join('') || `<tr><td colspan="6" class="text-center text-slate-400 py-6 text-xs">Belum ada data permohonan surat.</td></tr>`}
+                `).join('') || `<tr><td colspan="7" class="text-center text-slate-400 py-6 text-xs">Belum ada data permohonan surat.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -2443,6 +2449,7 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="text-slate-600">
+                  <th class="w-10 text-center">No</th>
                   <th>Nama Warga</th>
                   <th>NIK</th>
                   <th>RT / RW</th>
@@ -2450,8 +2457,9 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${recipientsList.map(r => `
+                ${recipientsList.map((r, idx) => `
                   <tr>
+                    <td class="text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
                     <td class="font-bold text-slate-900">${escapeHTML(r.nama)}</td>
                     <td class="font-mono text-xs">${escapeHTML(r.nik)}</td>
                     <td>RT ${escapeHTML(r.rt)} / RW ${escapeHTML(r.rw)}</td>
@@ -2464,7 +2472,7 @@
                       `).join('')}
                     </td>
                   </tr>
-                `).join('') || `<tr><td colspan="4" class="text-center text-slate-400 py-6 text-xs">Belum ada data penerima bantuan.</td></tr>`}
+                `).join('') || `<tr><td colspan="5" class="text-center text-slate-400 py-6 text-xs">Belum ada data penerima bantuan.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -2836,21 +2844,23 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="text-slate-600">
+                    <th class="w-10 text-center">No</th>
                     <th>RW</th>
                     <th>Nama Pengurus RW</th>
                     <th class="text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                  ${(wilayahConfig.rws || []).map(item => `
+                  ${(wilayahConfig.rws || []).map((item, idx) => `
                     <tr>
+                      <td class="text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
                       <td><span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold">RW ${escapeHTML(item.rw)}</span></td>
                       <td class="font-semibold text-slate-900">${escapeHTML(item.pengurus)}</td>
                       <td class="text-right">
                         <button type="button" onclick="deleteWilayahRw('${escapeHTML(item.rw)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold">Hapus</button>
                       </td>
                     </tr>
-                  `).join('') || `<tr><td colspan="3" class="text-center text-slate-400 py-4 text-xs">Belum ada data RW.</td></tr>`}
+                  `).join('') || `<tr><td colspan="4" class="text-center text-slate-400 py-4 text-xs">Belum ada data RW.</td></tr>`}
                 </tbody>
               </table>
             </div>
@@ -2898,6 +2908,7 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="text-slate-600">
+                    <th class="w-10 text-center">No</th>
                     <th>RT / RW</th>
                     <th>Ketua RT</th>
                     <th>Login</th>
@@ -2905,8 +2916,9 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                  ${(wilayahConfig.rts || []).map(item => `
+                  ${(wilayahConfig.rts || []).map((item, idx) => `
                     <tr>
+                      <td class="text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
                       <td><span class="px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 text-xs font-bold">RT ${escapeHTML(item.rt)} / RW ${escapeHTML(item.rw)}</span></td>
                       <td class="font-semibold text-slate-900">${escapeHTML(item.ketua)}</td>
                       <td class="font-mono text-[11px] text-slate-500">${escapeHTML(item.username || '-')}</td>
@@ -2914,7 +2926,7 @@
                         <button type="button" onclick="deleteWilayahRt('${escapeHTML(item.rt)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold">Hapus</button>
                       </td>
                     </tr>
-                  `).join('') || `<tr><td colspan="4" class="text-center text-slate-400 py-4 text-xs">Belum ada data RT.</td></tr>`}
+                  `).join('') || `<tr><td colspan="5" class="text-center text-slate-400 py-4 text-xs">Belum ada data RT.</td></tr>`}
                 </tbody>
               </table>
             </div>
@@ -2961,6 +2973,7 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="text-slate-600">
+                  <th class="w-10 text-center">No</th>
                   <th>Nama Pejabat</th>
                   <th>Jabatan</th>
                   <th>Username</th>
@@ -2968,8 +2981,9 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${superAdmins.map(sa => `
+                ${superAdmins.map((sa, idx) => `
                   <tr>
+                    <td class="text-center font-semibold text-slate-400 text-xs">${idx + 1}</td>
                     <td class="font-bold text-slate-900">${escapeHTML(sa.nama)}</td>
                     <td><span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 text-xs font-semibold">${escapeHTML(sa.jabatan)}</span></td>
                     <td class="font-mono text-xs">${escapeHTML(sa.username)}</td>
