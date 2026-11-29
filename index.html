@@ -217,8 +217,8 @@
             </div>
           </div>
         </div>
-        <div class="mt-4 pt-2 border-t border-white/15 flex justify-between text-[10px] text-brand-200">
-          <span id="login-db-sync-badge">Google Sheets Sync</span>
+        <div class="mt-4 pt-2 border-t border-white/15 flex justify-end text-[10px] text-brand-200">
+          <span id="login-db-sync-badge" class="hidden">Google Sheets Sync</span>
           <span>Dusun 2 • Desa Makam</span>
         </div>
       </div>
@@ -1725,7 +1725,6 @@
       const malePct = totalJiwa > 0 ? Math.round((maleCount / totalJiwa) * 100) : 0;
       const femalePct = totalJiwa > 0 ? 100 - malePct : 0;
 
-      // Gunakan seluruh data penduduk (residents) untuk grafik sebaran RT & RW agar semua RT di tiap RW terbaca akurat (tidak 0)
       const allChartResidents = allDusunResidents;
       const rwGroupMap = new Map();
       const ensureRwGroup = (rwKey, rtList = []) => {
@@ -1738,10 +1737,8 @@
         });
       };
 
-      // Daftarkan semua kombinasi RW & RT dari data penduduk maupun konfigurasi wilayah
       allChartResidents.forEach(r => ensureRwGroup(r.rw, [r.rt]));
       (wilayahConfig.rts || []).forEach(cfg => ensureRwGroup(cfg.rw, [cfg.rt]));
-      // Pastikan RW 03 (RT 01-04) & RW 04 (RT 01-07) tetap tampil lengkap
       if (rwGroupMap.has('03') || (!rwGroupMap.has('01') && !rwGroupMap.has('02'))) {
         ensureRwGroup('03', ['01', '02', '03', '04']);
       }
@@ -1779,7 +1776,6 @@
            </div>`
         : `<p class="text-[11px] text-slate-500 mt-2">Seluruh Wilayah ${escapeHTML(appSettings.dusun || 'Dusun 2')}</p>`;
 
-      // Hitung Kelompok Usia (berdasarkan scope wilayah user)
       const ageGroups = [
         { label: 'Balita & Anak (0–12 th)', count: 0, color: 'bg-sky-500' },
         { label: 'Remaja (13–17 th)', count: 0, color: 'bg-indigo-500' },
@@ -1806,7 +1802,6 @@
       }
       const maxAgeCount = Math.max(1, ...ageGroups.map(a => a.count));
 
-      // Hitung Top Pekerjaan Warga
       const jobMap = new Map();
       scopedRes.forEach(r => {
         const job = String(r.pekerjaan || '').trim() || 'Belum Diisi';
@@ -1818,13 +1813,11 @@
         .map(([label, count]) => ({ label, count }));
       const maxJobCount = Math.max(1, ...topJobs.map(j => j.count));
 
-      // Hitung stroke dasharray untuk Diagram Lingkaran (Donut SVG) Laki-laki vs Perempuan
       const circleRadius = 40;
       const circleCircumference = 2 * Math.PI * circleRadius;
       const maleDash = totalJiwa > 0 ? (maleCount / totalJiwa) * circleCircumference : 0;
       const femaleDash = totalJiwa > 0 ? (femaleCount / totalJiwa) * circleCircumference : 0;
 
-      // Hitung Statistik Warga Aktif Pengajuan Permohonan Surat berdasarkan RT & RW
       const activeLetterStatMap = new Map();
       scopedReqs.forEach(req => {
         const reqRt = String(req.rt || '').replace(/^'/, '').trim().padStart(2, '0');
@@ -1898,7 +1891,6 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <!-- DIAGRAM BATANG SEBARAN WARGA PER RT & RW (DIPERKECIL & RINGKAS) -->
           <div class="lg:col-span-7 ui-card p-3.5 sm:p-4 border border-slate-200/70 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -1937,7 +1929,6 @@
             </div>
           </div>
 
-          <!-- DIAGRAM LINGKARAN RASIO LAKI-LAKI & PEREMPUAN + WARGA AKTIF PENGAJUAN SURAT -->
           <div class="lg:col-span-5 ui-card p-3.5 sm:p-4 border border-slate-200/70 flex flex-col justify-between gap-3">
             <div>
               <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Rasio Jenis Kelamin & Pengajuan Surat</h3>
@@ -1976,7 +1967,6 @@
                 </div>
               </div>
 
-              <!-- STATISTIK WARGA AKTIF PENGAJUAN SURAT PER RT/RW -->
               <div class="mt-3 pt-2.5 border-t border-slate-100">
                 <div class="flex items-center justify-between mb-1.5">
                   <span class="text-[11px] font-extrabold text-slate-800 flex items-center gap-1">
@@ -2006,7 +1996,6 @@
           </div>
         </div>
 
-        <!-- STATISTIK KELOMPOK USIA & PEKERJAAN WARGA -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
             <div class="flex items-center justify-between mb-3">
@@ -3208,7 +3197,6 @@
           </form>
         </div>
 
-        <!-- AKUN USER PERANGKAT & JABATAN -->
         <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
           <h3 class="text-sm font-extrabold text-slate-900 mb-3">Manajemen Akun User Perangkat & Super Admin</h3>
           <form onsubmit="createDeviceUserByJabatan(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 mb-3.5">
@@ -3248,7 +3236,6 @@
           </div>
         </div>
 
-        <!-- DATA WILAYAH RW & PENGURUS + DATA WILAYAH RT & KETUA RT -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
             <h3 class="text-sm font-extrabold text-slate-900 mb-3">Data Wilayah RW & Pengurus</h3>
@@ -3322,7 +3309,6 @@
           </div>
         </div>
 
-        <!-- PENGATURAN JENIS PROGRAM BANTUAN SOSIAL -->
         <div class="ui-card p-4 sm:p-5 border border-slate-200/70">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
             <div>
