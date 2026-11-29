@@ -3390,19 +3390,19 @@ function saveSheetRows(ss, name, list) {
             <div class="flex items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="text-sm font-extrabold text-slate-900">Data Wilayah RT & Ketua RT</h3>
-                <p class="text-[11px] text-slate-500">Pilih nomor RT (01–50) dari dropdown dan gulir tabel untuk melihat seluruh wilayah.</p>
+                <p class="text-[11px] text-slate-500">Pilih RT 01–09 dan RW 01–09. Daftar tampil hingga 12 baris dan sisanya digulir ke bawah.</p>
               </div>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold shrink-0">${(wilayahConfig.rts || []).length} / 50 RT</span>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold shrink-0">${(wilayahConfig.rts || []).length} RT Dibuat</span>
             </div>
             <form onsubmit="saveWilayahRt(event)" class="grid grid-cols-2 sm:grid-cols-6 gap-2 mb-3">
               <select id="cfg-rt-num" required class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
-                ${Array.from({ length: 50 }, (_, i) => {
+                ${Array.from({ length: 9 }, (_, i) => {
                   const numStr = String(i + 1).padStart(2, '0');
                   return `<option value="${numStr}">RT ${numStr}</option>`;
                 }).join('')}
               </select>
               <select id="cfg-rt-rw" required class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
-                ${Array.from({ length: 20 }, (_, i) => {
+                ${Array.from({ length: 9 }, (_, i) => {
                   const rwStr = String(i + 1).padStart(2, '0');
                   return `<option value="${rwStr}">RW ${rwStr}</option>`;
                 }).join('')}
@@ -3412,7 +3412,7 @@ function saveSheetRows(ss, name, list) {
               <input type="text" id="cfg-rt-pass" required placeholder="Password RT" class="px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
               <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan RT</button>
             </form>
-            <div class="overflow-x-auto max-h-[340px] overflow-y-auto rounded-xl border border-slate-100">
+            <div class="overflow-x-auto max-h-[465px] overflow-y-auto rounded-xl border border-slate-100">
               <table class="w-full text-left border-collapse">
                 <thead class="sticky top-0 z-10 shadow-2xs">
                   <tr><th class="w-10 text-center">No</th><th>RT/RW</th><th>Ketua RT</th><th>User</th><th>Password</th><th class="text-right">Aksi</th></tr>
