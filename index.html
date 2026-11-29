@@ -777,6 +777,8 @@
     let currentPage = 'dashboard';
     let residentSearchQuery = '';
     let residentRtFilter = 'ALL';
+    let residentPageOffset = 0;
+    const RESIDENT_PAGE_SIZE = 100;
     let bantuanResidentSearchQuery = '';
     let searchDebounceTimer = null;
     let autoSyncDebounceTimer = null;
@@ -784,6 +786,7 @@
     let isLocalPushing = false;
     let isSubmittingLetter = false;
     let pendingResidentsSync = false;
+    let pendingResidentDelta = null;
     let lastLocalMutationAt = 0;
     let lastSyncedPayloadHash = '';
     let lastPulledSnapshotHash = '';
@@ -1068,6 +1071,9 @@
       if (options && options.syncResidents) {
         pendingResidentsSync = true;
       }
+      if (options && options.residentDelta) {
+        pendingResidentDelta = options.residentDelta;
+      }
       localStorage.setItem(STORAGE_KEYS.RESIDENTS, JSON.stringify(residents));
       localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(letterTemplates));
       localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(letterRequests));
@@ -1086,9 +1092,11 @@
       autoSyncDebounceTimer = setTimeout(async () => {
         isLocalPushing = true;
         const shouldSendResidents = pendingResidentsSync;
+        const delta = pendingResidentDelta;
         try {
-          await pushToGoogleAppScript(true, { includeResidents: shouldSendResidents });
+          await pushToGoogleAppScript(true, { includeResidents: shouldSendResidents, residentDelta: delta });
           if (shouldSendResidents) pendingResidentsSync = false;
+          if (delta) pendingResidentDelta = null;
           lastLocalMutationAt = Date.now();
         } finally {
           isLocalPushing = false;
@@ -2060,7 +2068,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5">
             <div>
               <h3 class="text-sm font-extrabold text-slate-900">Daftar Penduduk Terdaftar</h3>
-              <p class="text-[11px] text-slate-500">Menampilkan NIK, Nomor KK, wilayah RT/RW, dan data identitas warga</p>
+              <p id="resident-pagination-summary" class="text-[11px] text-slate-500">Menampilkan maksimal 100 baris per bagian (gulir untuk melihat baris pada halaman aktif)</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <input type="text" id="search-resident-input" value="${escapeHTML(residentSearchQuery)}" oninput="handleResidentSearch(this.value)" placeholder="Cari Nama / NIK / No. KK..." class="px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs w-48 sm:w-56" />
@@ -2073,11 +2081,11 @@
             </div>
           </div>
 
-          <div class="overflow-x-auto">
+          <div id="resident-scroll-container" class="overflow-x-auto max-h-[540px] overflow-y-auto rounded-xl border border-slate-100">
             <table class="w-full text-left border-collapse">
-              <thead>
+              <thead class="sticky top-0 z-10 shadow-2xs">
                 <tr class="text-slate-600 uppercase">
-                  <th class="w-10 text-center">No</th>
+                  <th class="w-12 text-center">No</th>
                   <th>Nama Lengkap</th>
                   <th>NIK & Nomor KK</th>
                   <th>L/P</th>
@@ -2087,9 +2095,11 @@
                   <th class="text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody id="resident-table-body" class="divide-y divide-slate-100"></tbody>
+              <tbody id="resident-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
             </table>
           </div>
+
+          <div id="resident-pagination-bar" class="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"></div>
         </div>
       `;
       renderResidentTableBody();
@@ -2099,17 +2109,28 @@
       clearTimeout(searchDebounceTimer);
       searchDebounceTimer = setTimeout(() => {
         residentSearchQuery = val;
+        residentPageOffset = 0;
         renderResidentTableBody();
       }, 150);
     }
 
     function handleResidentRtFilter(val) {
       residentRtFilter = val;
+      residentPageOffset = 0;
       renderResidentTableBody();
+    }
+
+    function setResidentPageOffset(newOffset) {
+      residentPageOffset = Math.max(0, Number(newOffset) || 0);
+      renderResidentTableBody();
+      const scrollBox = document.getElementById('resident-scroll-container');
+      if (scrollBox) scrollBox.scrollTop = 0;
     }
 
     function renderResidentTableBody() {
       const tbody = document.getElementById('resident-table-body');
+      const summaryEl = document.getElementById('resident-pagination-summary');
+      const paginationBar = document.getElementById('resident-pagination-bar');
       if (!tbody) return;
       let list = getScopedResidents();
       if (currentUser.role === 'superadmin' && residentRtFilter !== 'ALL') {
@@ -2125,14 +2146,30 @@
         );
       }
 
-      if (list.length === 0) {
+      const totalRows = list.length;
+      if (totalRows === 0) {
         tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-xs text-slate-400">Tidak ada data penduduk yang cocok.</td></tr>`;
+        if (summaryEl) summaryEl.textContent = 'Menampilkan 0 data penduduk';
+        if (paginationBar) paginationBar.innerHTML = '';
         return;
       }
 
-      tbody.innerHTML = list.map((r, idx) => `
+      const totalChunks = Math.ceil(totalRows / RESIDENT_PAGE_SIZE);
+      if (residentPageOffset >= totalRows) {
+        residentPageOffset = Math.max(0, (totalChunks - 1) * RESIDENT_PAGE_SIZE);
+      }
+
+      const startIdx = residentPageOffset;
+      const endIdx = Math.min(startIdx + RESIDENT_PAGE_SIZE, totalRows);
+      const visibleSlice = list.slice(startIdx, endIdx);
+
+      if (summaryEl) {
+        summaryEl.textContent = `Menampilkan baris ${startIdx + 1} – ${endIdx} dari total ${totalRows} penduduk (maks. 100 baris per bagian)`;
+      }
+
+      tbody.innerHTML = visibleSlice.map((r, idx) => `
         <tr class="hover:bg-slate-50/80">
-          <td class="text-center font-bold text-slate-500">${idx + 1}</td>
+          <td class="text-center font-bold text-slate-500">${startIdx + idx + 1}</td>
           <td>
             <p class="font-bold text-slate-900 text-xs">${escapeHTML(r.nama)}</p>
             <p class="text-[11px] text-slate-500 truncate max-w-[180px]">${escapeHTML(r.alamat || '-')}</p>
@@ -2153,6 +2190,33 @@
           </td>
         </tr>
       `).join('');
+
+      if (paginationBar) {
+        const currentChunkIndex = Math.floor(startIdx / RESIDENT_PAGE_SIZE);
+        let chunkOptionsHtml = '';
+        for (let c = 0; c < totalChunks; c++) {
+          const cStart = c * RESIDENT_PAGE_SIZE + 1;
+          const cEnd = Math.min((c + 1) * RESIDENT_PAGE_SIZE, totalRows);
+          chunkOptionsHtml += `<option value="${c * RESIDENT_PAGE_SIZE}" ${c === currentChunkIndex ? 'selected' : ''}>Baris ${cStart} – ${cEnd}</option>`;
+        }
+
+        paginationBar.innerHTML = `
+          <div class="text-slate-600 font-medium">
+            Halaman <strong class="text-slate-900">${currentChunkIndex + 1}</strong> dari <strong class="text-slate-900">${totalChunks}</strong> (Total <strong class="text-emerald-700">${totalRows}</strong> baris warga)
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="setResidentPageOffset(${Math.max(0, startIdx - RESIDENT_PAGE_SIZE)})" ${currentChunkIndex === 0 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 font-bold text-slate-700">
+              &laquo; Sebelumnya
+            </button>
+            <select onchange="setResidentPageOffset(this.value)" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-bold text-slate-800 text-xs">
+              ${chunkOptionsHtml}
+            </select>
+            <button type="button" onclick="setResidentPageOffset(${startIdx + RESIDENT_PAGE_SIZE})" ${currentChunkIndex >= totalChunks - 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 font-bold text-slate-700">
+              Berikutnya &raquo;
+            </button>
+          </div>
+        `;
+      }
     }
 
     function openResidentModal(id) {
@@ -2222,22 +2286,40 @@
       if (editId) {
         const idx = residents.findIndex(r => String(r.id) === String(editId));
         if (idx !== -1) {
-          residents[idx] = {
+          const updatedRecord = {
             ...residents[idx],
             nik, kk, nama, pin, jk, tempatLahir, tglLahir, rw, rt, status, agama, pekerjaan, alamat
           };
-          showToast(`Data penduduk ${nama} berhasil diperbarui & dikirim ke Spreadsheet.`, 'success');
+          residents[idx] = updatedRecord;
+          saveAllDataToLocal({
+            residentDelta: {
+              type: 'update',
+              record: {
+                ...updatedRecord,
+                bantuan: Array.isArray(updatedRecord.bantuan) ? updatedRecord.bantuan.join(', ') : (updatedRecord.bantuan || '')
+              }
+            }
+          });
+          showToast(`Data penduduk ${nama} berhasil diperbarui ke Spreadsheet.`, 'success');
         }
       } else {
-        residents.unshift({
+        const newRecord = {
           id: 'res-' + Date.now(),
           nik, kk, nama, pin, jk, tempatLahir, tglLahir, rw, rt, status, agama, pekerjaan, alamat,
           bantuan: []
+        };
+        residents.push(newRecord);
+        const totalScoped = getScopedResidents().length;
+        residentPageOffset = Math.max(0, Math.floor((totalScoped - 1) / RESIDENT_PAGE_SIZE) * RESIDENT_PAGE_SIZE);
+        saveAllDataToLocal({
+          residentDelta: {
+            type: 'append',
+            record: { ...newRecord, bantuan: '' }
+          }
         });
-        showToast(`Data penduduk baru ${nama} otomatis dikirim ke Spreadsheet.`, 'success');
+        showToast(`Data penduduk baru ${nama} langsung ditambahkan di baris akhir Spreadsheet.`, 'success');
       }
 
-      saveAllDataToLocal({ syncResidents: true });
       resetResidentForm();
       renderPendudukPage();
       if (window.lucide) lucide.createIcons();
@@ -2248,7 +2330,13 @@
       if (!target) return;
       openConfirmModal('Hapus Data Penduduk', `Yakin ingin menghapus data warga "${target.nama}" (NIK: ${target.nik})?`, () => {
         residents = residents.filter(r => String(r.id) !== String(id));
-        saveAllDataToLocal({ syncResidents: true });
+        saveAllDataToLocal({
+          residentDelta: {
+            type: 'delete',
+            id: String(target.id),
+            nik: String(target.nik)
+          }
+        });
         renderPendudukPage();
         if (window.lucide) lucide.createIcons();
         showToast(`Data ${target.nama} berhasil dihapus.`, 'info');
@@ -2292,7 +2380,11 @@ function doPost(e) {
   saveSheetRows(ss, 'Konfigurasi', [configData]);
 
   if (Array.isArray(payload.superAdmins)) saveSheetRows(ss, 'SuperAdmin', payload.superAdmins);
-  if (Array.isArray(payload.residents)) saveSheetRows(ss, 'Penduduk', payload.residents);
+  if (payload.residentDelta) {
+    applyResidentDelta(ss, 'Penduduk', payload.residentDelta);
+  } else if (Array.isArray(payload.residents)) {
+    saveSheetRows(ss, 'Penduduk', payload.residents);
+  }
   if (Array.isArray(payload.templates)) saveSheetRows(ss, 'TemplateSurat', payload.templates);
   if (Array.isArray(payload.requests)) saveSheetRows(ss, 'PermohonanSurat', payload.requests);
   if (Array.isArray(payload.giatGroups)) saveSheetRows(ss, 'KelompokGiat', payload.giatGroups);
@@ -2303,6 +2395,54 @@ function doPost(e) {
     status: 'saved',
     spreadsheetUrl: ss.getUrl()
   })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function applyResidentDelta(ss, name, delta) {
+  var defaultHeaders = ['id','nik','kk','nama','pin','jk','tempatLahir','tglLahir','rw','rt','status','agama','pekerjaan','alamat','bantuan'];
+  var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(defaultHeaders);
+  }
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+
+  if (delta.type === 'append' && delta.record) {
+    sheet.appendRow(headers.map(function(h) {
+      var val = delta.record[h];
+      return Array.isArray(val) ? val.join(', ') : (val !== undefined && val !== null ? val : '');
+    }));
+    return;
+  }
+
+  var values = sheet.getDataRange().getValues();
+  var idCol = headers.indexOf('id');
+  var nikCol = headers.indexOf('nik');
+
+  for (var r = 1; r < values.length; r++) {
+    var rowId = idCol !== -1 ? String(values[r][idCol]).trim() : '';
+    var rowNik = nikCol !== -1 ? String(values[r][nikCol]).replace(/^'/, '').trim() : '';
+    var targetId = delta.record ? String(delta.record.id || '').trim() : String(delta.id || '').trim();
+    var targetNik = delta.record ? String(delta.record.nik || '').trim() : String(delta.nik || '').trim();
+
+    if ((targetId && rowId === targetId) || (targetNik && rowNik === targetNik)) {
+      if (delta.type === 'delete') {
+        sheet.deleteRow(r + 1);
+      } else if (delta.type === 'update' && delta.record) {
+        var updatedRow = headers.map(function(h) {
+          var val = delta.record[h];
+          return Array.isArray(val) ? val.join(', ') : (val !== undefined && val !== null ? val : '');
+        });
+        sheet.getRange(r + 1, 1, 1, headers.length).setValues([updatedRow]);
+      }
+      return;
+    }
+  }
+
+  if (delta.type === 'update' && delta.record) {
+    sheet.appendRow(headers.map(function(h) {
+      var val = delta.record[h];
+      return Array.isArray(val) ? val.join(', ') : (val !== undefined && val !== null ? val : '');
+    }));
+  }
 }
 
 function getSheetRows(ss, name) {
@@ -2865,7 +3005,12 @@ function saveSheetRows(ss, name, list) {
       if (!current.includes(jenis)) {
         current.push(jenis);
         res.bantuan = current;
-        saveAllDataToLocal({ syncResidents: true });
+        saveAllDataToLocal({
+          residentDelta: {
+            type: 'update',
+            record: { ...res, bantuan: current.join(', ') }
+          }
+        });
         renderBantuanPage();
         showToast(`Bantuan ${jenis} berhasil ditambahkan ke ${res.nama}.`, 'success');
       } else {
@@ -2878,7 +3023,12 @@ function saveSheetRows(ss, name, list) {
       if (!res) return;
       const current = Array.isArray(res.bantuan) ? res.bantuan : String(res.bantuan || '').split(',').map(s => s.trim()).filter(Boolean);
       res.bantuan = current.filter(b => b !== jenis);
-      saveAllDataToLocal({ syncResidents: true });
+      saveAllDataToLocal({
+        residentDelta: {
+          type: 'update',
+          record: { ...res, bantuan: res.bantuan.join(', ') }
+        }
+      });
       renderBantuanPage();
       showToast('Program bantuan dihapus dari warga.', 'info');
     }
@@ -3453,13 +3603,14 @@ function saveSheetRows(ss, name, list) {
         showToast('URL Google Apps Script belum diatur.', 'info');
         return;
       }
-      await pushToGoogleAppScript(false, { includeResidents: pendingResidentsSync });
+      await pushToGoogleAppScript(false, { includeResidents: pendingResidentsSync, residentDelta: pendingResidentDelta });
       await pullFromGoogleAppScript(true);
     }
 
     async function pushToGoogleAppScript(silent = false, options = {}) {
       if (!appScriptUrl || isDatabaseSyncing) return;
       const includeResidents = Boolean(options && options.includeResidents);
+      const residentDelta = options && options.residentDelta ? options.residentDelta : null;
       const payloadObj = {
         config: {
           ...appSettings,
@@ -3478,7 +3629,9 @@ function saveSheetRows(ss, name, list) {
         wilayahRts: wilayahConfig.rts || []
       };
 
-      if (includeResidents) {
+      if (residentDelta) {
+        payloadObj.residentDelta = residentDelta;
+      } else if (includeResidents) {
         payloadObj.residents = residents.map(r => ({
           ...r,
           bantuan: Array.isArray(r.bantuan) ? r.bantuan.join(', ') : (r.bantuan || '')
@@ -3486,11 +3639,11 @@ function saveSheetRows(ss, name, list) {
       }
 
       const payloadStr = JSON.stringify(payloadObj);
-      if (silent && !includeResidents && payloadStr === lastSyncedPayloadHash) return;
+      if (silent && !includeResidents && !residentDelta && payloadStr === lastSyncedPayloadHash) return;
 
       isDatabaseSyncing = true;
       const statusLabel = document.getElementById('sync-status-label');
-      if (statusLabel) statusLabel.textContent = includeResidents ? 'Mengirim Warga...' : 'Menyimpan...';
+      if (statusLabel) statusLabel.textContent = residentDelta ? 'Menambah Baris Warga...' : (includeResidents ? 'Mengirim Warga...' : 'Menyimpan...');
 
       try {
         const response = await fetch(appScriptUrl, {
@@ -3501,6 +3654,7 @@ function saveSheetRows(ss, name, list) {
         const data = await response.json();
         lastSyncedPayloadHash = payloadStr;
         if (includeResidents) pendingResidentsSync = false;
+        if (residentDelta) pendingResidentDelta = null;
         if (data && data.spreadsheetUrl && !spreadsheetUrl) {
           spreadsheetUrl = data.spreadsheetUrl;
           localStorage.setItem(STORAGE_KEYS.SPREADSHEET_URL, spreadsheetUrl);
@@ -3508,9 +3662,11 @@ function saveSheetRows(ss, name, list) {
         if (statusLabel) statusLabel.textContent = 'Tersinkron';
         if (!silent) {
           showToast(
-            includeResidents
-              ? 'Data penduduk & konfigurasi berhasil disinkronkan ke Google Spreadsheet.'
-              : 'Pengaturan & surat tersinkron (data penduduk dibaca langsung dari Spreadsheet).',
+            residentDelta
+              ? 'Baris penduduk berhasil diperbarui di Google Spreadsheet.'
+              : (includeResidents
+                ? 'Data penduduk & konfigurasi berhasil disinkronkan ke Google Spreadsheet.'
+                : 'Pengaturan & surat tersinkron (data penduduk dibaca langsung dari Spreadsheet).'),
             'success'
           );
         }
