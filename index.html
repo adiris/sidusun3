@@ -1812,6 +1812,7 @@
           <td>
             <div class="font-bold text-slate-900">${escapeHTML(r.nama)}</div>
             <div class="text-[11px] font-mono text-slate-500">NIK: ${escapeHTML(r.nik)}</div>
+            <div class="text-[11px] font-mono text-indigo-600 font-semibold">KK: ${escapeHTML(r.kk || '-')}</div>
           </td>
           <td>
             <div class="text-xs">${escapeHTML(r.jk)}</div>
@@ -2424,6 +2425,96 @@
       showToast('Akun Super Admin dihapus.', 'success');
     }
 
+    function addOrUpdateWilayahRw(e) {
+      e.preventDefault();
+      const rw = String(document.getElementById('wilayah-rw-num').value || '').trim().padStart(2, '0');
+      const pengurus = String(document.getElementById('wilayah-rw-pengurus').value || '').trim();
+      if (!rw || rw === '00' || !pengurus) {
+        showToast('Isi nomor RW dan nama pengurus dari data penduduk.', 'error');
+        return;
+      }
+      if (!Array.isArray(wilayahConfig.rws)) wilayahConfig.rws = [];
+      const idx = wilayahConfig.rws.findIndex(item => String(item.rw).padStart(2, '0') === rw);
+      if (idx !== -1) {
+        wilayahConfig.rws[idx] = { rw, pengurus };
+      } else {
+        wilayahConfig.rws.push({ rw, pengurus });
+      }
+      wilayahConfig.rws.sort((a, b) => String(a.rw).localeCompare(String(b.rw)));
+      saveAllDataToLocal();
+      renderPengaturanPage();
+      showToast(`Data RW ${rw} (${pengurus}) berhasil disimpan & disinkronkan ke Spreadsheet!`, 'success');
+    }
+
+    function deleteWilayahRw(rw) {
+      wilayahConfig.rws = (wilayahConfig.rws || []).filter(item => String(item.rw).padStart(2, '0') !== String(rw).padStart(2, '0'));
+      saveAllDataToLocal();
+      renderPengaturanPage();
+      showToast(`Data RW ${rw} dihapus.`, 'success');
+    }
+
+    function addOrUpdateWilayahRt(e) {
+      e.preventDefault();
+      const rt = String(document.getElementById('wilayah-rt-num').value || '').trim().padStart(2, '0');
+      const rw = String(document.getElementById('wilayah-rt-rw').value || '').trim().padStart(2, '0');
+      const ketua = String(document.getElementById('wilayah-rt-ketua').value || '').trim();
+      const username = String(document.getElementById('wilayah-rt-user').value || `rt${rt}`).trim();
+      const password = String(document.getElementById('wilayah-rt-pass').value || `rt${rt}123`).trim();
+
+      if (!rt || rt === '00' || !rw || rw === '00' || !ketua) {
+        showToast('Lengkapi nomor RT, RW, dan nama Ketua RT dari data penduduk.', 'error');
+        return;
+      }
+      if (!Array.isArray(wilayahConfig.rts)) wilayahConfig.rts = [];
+      const idx = wilayahConfig.rts.findIndex(item => String(item.rt).padStart(2, '0') === rt);
+      const entry = { rt, rw, ketua, username, password };
+      if (idx !== -1) {
+        wilayahConfig.rts[idx] = entry;
+      } else {
+        wilayahConfig.rts.push(entry);
+      }
+      wilayahConfig.rts.sort((a, b) => String(a.rt).localeCompare(String(b.rt)));
+      saveAllDataToLocal();
+      renderPengaturanPage();
+      showToast(`Data RT ${rt}/RW ${rw} (${ketua}) berhasil disimpan & disinkronkan ke Spreadsheet!`, 'success');
+    }
+
+    function deleteWilayahRt(rt) {
+      wilayahConfig.rts = (wilayahConfig.rts || []).filter(item => String(item.rt).padStart(2, '0') !== String(rt).padStart(2, '0'));
+      saveAllDataToLocal();
+      renderPengaturanPage();
+      showToast(`Data RT ${rt} dihapus.`, 'success');
+    }
+
+    function autoFillWilayahRtDetails() {
+      const selectedNama = String(document.getElementById('wilayah-rt-ketua')?.value || '').trim();
+      if (!selectedNama) return;
+      const foundRes = residents.find(r => String(r.nama || '').trim().toLowerCase() === selectedNama.toLowerCase());
+      if (foundRes) {
+        const rtInp = document.getElementById('wilayah-rt-num');
+        const rwInp = document.getElementById('wilayah-rt-rw');
+        const userInp = document.getElementById('wilayah-rt-user');
+        const passInp = document.getElementById('wilayah-rt-pass');
+        const cleanRt = String(foundRes.rt || '').trim().padStart(2, '0');
+        const cleanRw = String(foundRes.rw || '').trim().padStart(2, '0');
+        if (rtInp && cleanRt && cleanRt !== '00') rtInp.value = cleanRt;
+        if (rwInp && cleanRw && cleanRw !== '00') rwInp.value = cleanRw;
+        if (userInp && !userInp.value && cleanRt && cleanRt !== '00') userInp.value = `rt${cleanRt}`;
+        if (passInp && !passInp.value && cleanRt && cleanRt !== '00') passInp.value = `rt${cleanRt}123`;
+      }
+    }
+
+    function autoFillWilayahRwDetails() {
+      const selectedNama = String(document.getElementById('wilayah-rw-pengurus')?.value || '').trim();
+      if (!selectedNama) return;
+      const foundRes = residents.find(r => String(r.nama || '').trim().toLowerCase() === selectedNama.toLowerCase());
+      if (foundRes) {
+        const rwInp = document.getElementById('wilayah-rw-num');
+        const cleanRw = String(foundRes.rw || '').trim().padStart(2, '0');
+        if (rwInp && cleanRw && cleanRw !== '00') rwInp.value = cleanRw;
+      }
+    }
+
     function saveAppSettingsForm(e) {
       e.preventDefault();
       appSettings.dusun = document.getElementById('set-dusun').value.trim();
@@ -2445,7 +2536,14 @@
 
     function renderPengaturanPage() {
       const container = document.getElementById('main-content');
+      const wilayahFromRes = getWilayahFromResidents();
+      const sortedResidents = [...residents].sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || '')));
+
       container.innerHTML = `
+        <datalist id="residents-name-options-list">
+          ${sortedResidents.map(r => `<option value="${escapeHTML(r.nama)}">RT ${escapeHTML(r.rt)} / RW ${escapeHTML(r.rw)} • NIK ${escapeHTML(r.nik)}</option>`).join('')}
+        </datalist>
+
         <div class="ui-card p-4 border border-slate-200/70">
           <h3 class="text-sm font-bold text-slate-900 mb-3">Identitas Dusun, Desa & KOP Surat Resmi</h3>
           <form onsubmit="saveAppSettingsForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -2487,6 +2585,122 @@
               <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Simpan Identitas & KOP Surat</button>
             </div>
           </form>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- FORM PENGURUS RW -->
+          <div class="ui-card p-4 border border-slate-200/70">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Data Wilayah RW & Pengurus</h3>
+                <p class="text-[11px] text-slate-500">Nama pengurus diambil dari Data Penduduk & otomatis tersimpan ke sheet <code>WilayahRW</code>.</p>
+              </div>
+            </div>
+
+            <form onsubmit="addOrUpdateWilayahRw(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-3">
+              <div class="sm:col-span-3">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">No. RW *</label>
+                <input type="text" id="wilayah-rw-num" list="rw-settings-datalist" required placeholder="01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+                <datalist id="rw-settings-datalist">
+                  ${wilayahFromRes.rws.map(rw => `<option value="${escapeHTML(rw)}"></option>`).join('')}
+                </datalist>
+              </div>
+              <div class="sm:col-span-6">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Ketua / Pengurus RW *</label>
+                <input type="text" id="wilayah-rw-pengurus" list="residents-name-options-list" oninput="autoFillWilayahRwDetails()" required placeholder="Pilih/ketik nama warga..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div class="sm:col-span-3 flex items-end">
+                <button type="submit" class="w-full h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan RW</button>
+              </div>
+            </form>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="text-slate-600">
+                    <th>RW</th>
+                    <th>Nama Pengurus RW</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${(wilayahConfig.rws || []).map(item => `
+                    <tr>
+                      <td><span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold">RW ${escapeHTML(item.rw)}</span></td>
+                      <td class="font-semibold text-slate-900">${escapeHTML(item.pengurus)}</td>
+                      <td class="text-right">
+                        <button type="button" onclick="deleteWilayahRw('${escapeHTML(item.rw)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold">Hapus</button>
+                      </td>
+                    </tr>
+                  `).join('') || `<tr><td colspan="3" class="text-center text-slate-400 py-4 text-xs">Belum ada data RW.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- FORM PENGURUS RT -->
+          <div class="ui-card p-4 border border-slate-200/70">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Data Wilayah RT & Ketua RT</h3>
+                <p class="text-[11px] text-slate-500">Nama Ketua RT diambil dari Data Penduduk & otomatis tersimpan ke sheet <code>WilayahRT</code>.</p>
+              </div>
+            </div>
+
+            <form onsubmit="addOrUpdateWilayahRt(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-3">
+              <div class="sm:col-span-6">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Nama Ketua RT (Dari Penduduk) *</label>
+                <input type="text" id="wilayah-rt-ketua" list="residents-name-options-list" oninput="autoFillWilayahRtDetails()" required placeholder="Pilih/ketik nama warga..." class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">No. RT *</label>
+                <input type="text" id="wilayah-rt-num" list="rt-settings-datalist" required placeholder="01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+                <datalist id="rt-settings-datalist">
+                  ${wilayahFromRes.rts.map(rt => `<option value="${escapeHTML(rt)}"></option>`).join('')}
+                </datalist>
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">No. RW *</label>
+                <input type="text" id="wilayah-rt-rw" list="rw-settings-datalist" required placeholder="01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Username RT</label>
+                <input type="text" id="wilayah-rt-user" placeholder="rt01" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Password RT</label>
+                <input type="text" id="wilayah-rt-pass" placeholder="rt01123" class="w-full px-3 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div class="sm:col-span-4 flex items-end">
+                <button type="submit" class="w-full h-9 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">Simpan RT</button>
+              </div>
+            </form>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="text-slate-600">
+                    <th>RT / RW</th>
+                    <th>Ketua RT</th>
+                    <th>Login</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${(wilayahConfig.rts || []).map(item => `
+                    <tr>
+                      <td><span class="px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 text-xs font-bold">RT ${escapeHTML(item.rt)} / RW ${escapeHTML(item.rw)}</span></td>
+                      <td class="font-semibold text-slate-900">${escapeHTML(item.ketua)}</td>
+                      <td class="font-mono text-[11px] text-slate-500">${escapeHTML(item.username || '-')}</td>
+                      <td class="text-right">
+                        <button type="button" onclick="deleteWilayahRt('${escapeHTML(item.rt)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold">Hapus</button>
+                      </td>
+                    </tr>
+                  `).join('') || `<tr><td colspan="4" class="text-center text-slate-400 py-4 text-xs">Belum ada data RT.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <div class="ui-card p-4 border border-slate-200/70">
@@ -2556,6 +2770,78 @@
     function renderAppScriptPage() {
       const container = document.getElementById('main-content');
       const shareUrl = `${window.location.origin}${window.location.pathname}?db=${encodeURIComponent(appScriptUrl)}`;
+      const appsScriptCode = `function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'pull';
+  if (action === 'pull') {
+    var configRows = getSheetRows(ss, 'Konfigurasi');
+    var configObj = configRows.length > 0 ? configRows[0] : {};
+    if (!configObj.spreadsheetUrl) {
+      configObj.spreadsheetUrl = ss.getUrl();
+      saveSheetRows(ss, 'Konfigurasi', [configObj]);
+    }
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'success',
+      config: configObj,
+      superAdmins: getSheetRows(ss, 'SuperAdmin'),
+      wilayahRw: getSheetRows(ss, 'WilayahRW'),
+      wilayahRt: getSheetRows(ss, 'WilayahRT'),
+      residents: getSheetRows(ss, 'Penduduk'),
+      templates: getSheetRows(ss, 'TemplateSurat'),
+      requests: getSheetRows(ss, 'PermohonanSurat'),
+      giatGroups: getSheetRows(ss, 'KelompokGiat')
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var payload = JSON.parse(e.postData.contents);
+  var configData = payload.config || {};
+  configData.spreadsheetUrl = ss.getUrl();
+  configData.updatedAt = new Date().toISOString();
+  saveSheetRows(ss, 'Konfigurasi', [configData]);
+
+  if (payload.superAdmins) saveSheetRows(ss, 'SuperAdmin', payload.superAdmins);
+  if (payload.wilayahRw) saveSheetRows(ss, 'WilayahRW', payload.wilayahRw);
+  if (payload.wilayahRt) saveSheetRows(ss, 'WilayahRT', payload.wilayahRt);
+  if (payload.residents) saveSheetRows(ss, 'Penduduk', payload.residents);
+  if (payload.templates) saveSheetRows(ss, 'TemplateSurat', payload.templates);
+  if (payload.requests) saveSheetRows(ss, 'PermohonanSurat', payload.requests);
+  if (payload.giatGroups) saveSheetRows(ss, 'KelompokGiat', payload.giatGroups);
+  return ContentService.createTextOutput(JSON.stringify({
+    status: 'saved',
+    spreadsheetUrl: ss.getUrl()
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function getSheetRows(ss, name) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) return [];
+  var values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  var headers = values[0];
+  return values.slice(1).map(function(row) {
+    var obj = {};
+    headers.forEach(function(h, i) { obj[h] = row[i]; });
+    return obj;
+  });
+}
+
+function saveSheetRows(ss, name, list) {
+  var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
+  sheet.clearContents();
+  if (!list || list.length === 0) return;
+  var headers = Object.keys(list[0]);
+  sheet.appendRow(headers);
+  list.forEach(function(item) {
+    sheet.appendRow(headers.map(function(h) {
+      var val = item[h];
+      return Array.isArray(val) ? val.join(', ') : val;
+    }));
+  });
+}`;
+
       container.innerHTML = `
         <div class="ui-card p-4 border border-slate-200/70 space-y-3">
           <h3 class="text-sm font-bold text-slate-900">Koneksi Database Google Spreadsheet & Apps Script</h3>
@@ -2583,8 +2869,24 @@
               <button type="button" onclick="copyShareDbLink()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Salin Link</button>
             </div>
           </div>
+
+          <div class="p-3 rounded-xl bg-slate-900 text-slate-100 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400">Kode Google Apps Script (Kode.gs — Otomatis Membuat Sheet WilayahRW, WilayahRT, dll.)</span>
+              <button type="button" onclick="copyAppsScriptCode()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Salin Kode.gs</button>
+            </div>
+            <textarea id="appscript-code-box" readonly rows="8" class="w-full p-2.5 rounded-xl bg-slate-950 text-emerald-300 font-mono text-[11px] border border-slate-800">${escapeHTML(appsScriptCode)}</textarea>
+          </div>
         </div>
       `;
+    }
+
+    function copyAppsScriptCode() {
+      const box = document.getElementById('appscript-code-box');
+      if (!box) return;
+      box.select();
+      document.execCommand('copy');
+      showToast('Kode Google Apps Script (Kode.gs) berhasil disalin!', 'success');
     }
 
     async function saveDatabaseUrlsAndSync() {
@@ -2716,6 +3018,23 @@
               localStorage.setItem(STORAGE_KEYS.SUPERADMINS, JSON.stringify(superAdmins));
             }
           }
+          if (Array.isArray(data.wilayahRw) && data.wilayahRw.length > 0) {
+            wilayahConfig.rws = data.wilayahRw.map(item => ({
+              rw: String(item.rw || '').trim().padStart(2, '0'),
+              pengurus: String(item.pengurus || '-').trim()
+            })).filter(item => item.rw && item.rw !== '00');
+            localStorage.setItem(STORAGE_KEYS.WILAYAH, JSON.stringify(wilayahConfig));
+          }
+          if (Array.isArray(data.wilayahRt) && data.wilayahRt.length > 0) {
+            wilayahConfig.rts = data.wilayahRt.map(item => ({
+              rt: String(item.rt || '').trim().padStart(2, '0'),
+              rw: String(item.rw || '').trim().padStart(2, '0'),
+              ketua: String(item.ketua || '-').trim(),
+              username: String(item.username || '').trim(),
+              password: String(item.password || '').trim()
+            })).filter(item => item.rt && item.rt !== '00');
+            localStorage.setItem(STORAGE_KEYS.WILAYAH, JSON.stringify(wilayahConfig));
+          }
           if (Array.isArray(data.residents)) {
             if (data.residents.length > 0 || !silent) {
               residents = deduplicateById(data.residents.map(r => ({
@@ -2765,7 +3084,8 @@
             letterRequests,
             letterTemplates,
             giatGroups,
-            appSettings
+            appSettings,
+            wilayahConfig
           });
           const hasDataChanged = currentSnapshotHash !== lastPulledSnapshotHash;
           lastPulledSnapshotHash = currentSnapshotHash;
@@ -2786,6 +3106,8 @@
       const cleanTemplates = deduplicateById(letterTemplates, 'id');
       const cleanGiat = deduplicateById(giatGroups, 'id');
       const cleanSuperAdmins = deduplicateById(superAdmins, 'id');
+      const cleanWilayahRw = deduplicateById(wilayahConfig.rws || [], 'rw');
+      const cleanWilayahRt = deduplicateById(wilayahConfig.rts || [], 'rt');
 
       const bodyObject = {
         config: {
@@ -2802,6 +3124,8 @@
           logoUrl: appSettings.logoUrl
         },
         superAdmins: cleanSuperAdmins,
+        wilayahRw: cleanWilayahRw,
+        wilayahRt: cleanWilayahRt,
         residents: cleanResidents,
         templates: cleanTemplates,
         requests: cleanRequests,
