@@ -1517,6 +1517,66 @@
       const wilayahFromRes = getWilayahFromResidents();
       const penerimaBantuanCount = scopedResidents.filter(r => Array.isArray(r.bantuan) && r.bantuan.length > 0).length;
 
+      // Hitung statistik lengkap kependudukan
+      const totalWarga = scopedResidents.length;
+      const uniqueKkSet = new Set(scopedResidents.map(r => String(r.kk || '').trim()).filter(Boolean));
+      const lakiCount = scopedResidents.filter(r => String(r.jk || '').toLowerCase() === 'laki-laki').length;
+      const perempuanCount = scopedResidents.filter(r => String(r.jk || '').toLowerCase() === 'perempuan').length;
+      const lakiPct = totalWarga > 0 ? Math.round((lakiCount / totalWarga) * 100) : 0;
+      const perempuanPct = totalWarga > 0 ? Math.max(0, 100 - lakiPct) : 0;
+
+      // Distribusi per RT
+      const rtStats = wilayahFromRes.rts.map(rt => {
+        const wargaRt = scopedResidents.filter(r => String(r.rt || '').trim().padStart(2, '0') === rt);
+        const lRt = wargaRt.filter(r => String(r.jk || '').toLowerCase() === 'laki-laki').length;
+        const pRt = wargaRt.filter(r => String(r.jk || '').toLowerCase() === 'perempuan').length;
+        return { rt, total: wargaRt.length, laki: lRt, perempuan: pRt };
+      });
+      const maxRtTotal = Math.max(1, ...rtStats.map(s => s.total));
+
+      // Kelompok Usia
+      const nowYear = new Date().getFullYear();
+      const ageGroups = [
+        { label: 'Balita & Anak (0-12 Th)', count: 0, color: 'bg-sky-500' },
+        { label: 'Remaja & Pelajar (13-17 Th)', count: 0, color: 'bg-indigo-500' },
+        { label: 'Usia Produktif (18-59 Th)', count: 0, color: 'bg-emerald-500' },
+        { label: 'Lansia (60+ Th)', count: 0, color: 'bg-amber-500' }
+      ];
+      scopedResidents.forEach(r => {
+        const cleanDate = formatCleanIsoDateOnly(r.tglLahir);
+        if (!cleanDate) {
+          ageGroups[2].count += 1;
+          return;
+        }
+        const birthYear = parseInt(cleanDate.split('-')[0], 10);
+        if (isNaN(birthYear)) {
+          ageGroups[2].count += 1;
+          return;
+        }
+        const age = Math.max(0, nowYear - birthYear);
+        if (age <= 12) ageGroups[0].count += 1;
+        else if (age <= 17) ageGroups[1].count += 1;
+        else if (age <= 59) ageGroups[2].count += 1;
+        else ageGroups[3].count += 1;
+      });
+
+      // Statistik Pekerjaan Teratas
+      const jobMap = {};
+      scopedResidents.forEach(r => {
+        const job = String(r.pekerjaan || 'Belum Diisi').trim() || 'Belum Diisi';
+        jobMap[job] = (jobMap[job] || 0) + 1;
+      });
+      const topJobs = Object.entries(jobMap)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+      const maxJobCount = Math.max(1, ...topJobs.map(j => j[1]));
+
+      // Sudut SVG Donut Chart Jenis Kelamin
+      const radius = 38;
+      const circumference = 2 * Math.PI * radius;
+      const lakiDash = totalWarga > 0 ? (lakiCount / totalWarga) * circumference : 0;
+      const perempuanDash = totalWarga > 0 ? (perempuanCount / totalWarga) * circumference : 0;
+
       let pendingBannerHtml = '';
       if (currentUser.role !== 'warga' && pendingReqs.length > 0) {
         const firstReq = pendingReqs[0];
@@ -1541,6 +1601,162 @@
           </div>
         `;
       }
+
+      const adminDemographicsHtml = currentUser.role !== 'warga' ? `
+        <div class="ui-card p-4 sm:p-5 border border-slate-200/70 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></span>
+                Statistik Data Penduduk Lengkap
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Rekapitulasi real-time berdasarkan rasio jenis kelamin, sebaran RT/RW, kelompok usia, dan mata pencaharian warga.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">Total: ${totalWarga} Jiwa</span>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold">Kepala Keluarga: ${uniqueKkSet.size} KK</span>
+            </div>
+          </div>
+
+          <!-- Ringkasan Cepat Sub-Metrik -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-100">
+              <span class="text-[10px] font-bold uppercase text-blue-600 block">Laki-Laki</span>
+              <div class="flex items-baseline justify-between mt-1">
+                <strong class="text-lg font-extrabold text-slate-900">${lakiCount}</strong>
+                <span class="text-[11px] font-bold text-blue-700">${lakiPct}%</span>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-pink-50/70 border border-pink-100">
+              <span class="text-[10px] font-bold uppercase text-pink-600 block">Perempuan</span>
+              <div class="flex items-baseline justify-between mt-1">
+                <strong class="text-lg font-extrabold text-slate-900">${perempuanCount}</strong>
+                <span class="text-[11px] font-bold text-pink-700">${perempuanPct}%</span>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
+              <span class="text-[10px] font-bold uppercase text-emerald-600 block">Jumlah KK Terdata</span>
+              <div class="flex items-baseline justify-between mt-1">
+                <strong class="text-lg font-extrabold text-slate-900">${uniqueKkSet.size}</strong>
+                <span class="text-[11px] font-semibold text-emerald-700">Keluarga</span>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-100">
+              <span class="text-[10px] font-bold uppercase text-amber-700 block">Rata-rata / RT</span>
+              <div class="flex items-baseline justify-between mt-1">
+                <strong class="text-lg font-extrabold text-slate-900">${wilayahFromRes.rts.length > 0 ? Math.round(totalWarga / wilayahFromRes.rts.length) : 0}</strong>
+                <span class="text-[11px] font-semibold text-amber-700">Jiwa/RT</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Grid Grafik Statistik -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-1">
+            <!-- Grafik 1: Donut Rasio Jenis Kelamin -->
+            <div class="lg:col-span-4 p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70 flex flex-col justify-between">
+              <h4 class="text-xs font-bold text-slate-800 mb-2">Grafik Rasio Jenis Kelamin</h4>
+              <div class="flex items-center justify-center gap-4 my-2">
+                <div class="relative w-28 h-28 shrink-0">
+                  <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+                    <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#e2e8f0" stroke-width="14"></circle>
+                    <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#2563eb" stroke-width="14"
+                      stroke-dasharray="${lakiDash} ${circumference}" stroke-dashoffset="0"></circle>
+                    <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#ec4899" stroke-width="14"
+                      stroke-dasharray="${perempuanDash} ${circumference}" stroke-dashoffset="${-lakiDash}"></circle>
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span class="text-sm font-extrabold text-slate-900 leading-none">${totalWarga}</span>
+                    <span class="text-[9px] font-semibold text-slate-500 mt-0.5">Warga</span>
+                  </div>
+                </div>
+                <div class="space-y-2 text-xs min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-xs bg-blue-600 shrink-0"></span>
+                    <div>
+                      <span class="text-slate-600 block text-[11px]">Laki-Laki</span>
+                      <strong class="text-slate-900 font-bold">${lakiCount} Jiwa (${lakiPct}%)</strong>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-xs bg-pink-500 shrink-0"></span>
+                    <div>
+                      <span class="text-slate-600 block text-[11px]">Perempuan</span>
+                      <strong class="text-slate-900 font-bold">${perempuanCount} Jiwa (${perempuanPct}%)</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="w-full h-2 rounded-full bg-pink-200 overflow-hidden flex mt-2">
+                <div class="bg-blue-600 h-full transition-all duration-500" style="width: ${lakiPct}%"></div>
+                <div class="bg-pink-500 h-full transition-all duration-500" style="width: ${perempuanPct}%"></div>
+              </div>
+            </div>
+
+            <!-- Grafik 2: Bar Chart Sebaran Penduduk per RT -->
+            <div class="lg:col-span-4 p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="text-xs font-bold text-slate-800">Grafik Jumlah Warga per RT</h4>
+                <span class="text-[10px] font-semibold text-slate-400">${rtStats.length} Wilayah RT</span>
+              </div>
+              <div class="flex items-end justify-around gap-2 h-32 pt-4 pb-1 px-1 border-b border-slate-200">
+                ${rtStats.length > 0 ? rtStats.map(s => {
+                  const barHeightPct = Math.max(12, Math.round((s.total / maxRtTotal) * 100));
+                  return `
+                    <div class="flex-1 flex flex-col items-center justify-end h-full group" title="RT ${escapeHTML(s.rt)}: ${s.total} Warga (L: ${s.laki}, P: ${s.perempuan})">
+                      <span class="text-[10px] font-extrabold text-indigo-700 mb-1">${s.total}</span>
+                      <div class="w-full max-w-[34px] rounded-t-lg bg-gradient-to-t from-indigo-600 to-sky-400 transition-all duration-500 group-hover:from-indigo-700 group-hover:to-sky-500 shadow-2xs" style="height: ${barHeightPct}%"></div>
+                    </div>
+                  `;
+                }).join('') : `<div class="text-xs text-slate-400 my-auto">Belum ada data RT</div>`}
+              </div>
+              <div class="flex items-center justify-around gap-2 pt-1.5 px-1">
+                ${rtStats.map(s => `<span class="flex-1 text-center text-[10px] font-bold text-slate-600">RT ${escapeHTML(s.rt)}</span>`).join('')}
+              </div>
+            </div>
+
+            <!-- Grafik 3: Komposisi Kelompok Usia & Pekerjaan -->
+            <div class="lg:col-span-4 p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-3">
+              <div>
+                <h4 class="text-xs font-bold text-slate-800 mb-2">Grafik Kelompok Usia Warga</h4>
+                <div class="space-y-2">
+                  ${ageGroups.map(ag => {
+                    const pct = totalWarga > 0 ? Math.round((ag.count / totalWarga) * 100) : 0;
+                    return `
+                      <div>
+                        <div class="flex justify-between text-[11px] mb-0.5">
+                          <span class="text-slate-600 font-medium">${escapeHTML(ag.label)}</span>
+                          <span class="font-bold text-slate-900">${ag.count} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                          <div class="${ag.color} h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-slate-200/80">
+                <h4 class="text-[11px] font-bold text-slate-700 uppercase tracking-wide mb-1.5">Top Pekerjaan Warga</h4>
+                <div class="space-y-1.5">
+                  ${topJobs.map(([jobName, count]) => {
+                    const wPct = Math.round((count / maxJobCount) * 100);
+                    return `
+                      <div class="flex items-center gap-2 text-[11px]">
+                        <span class="w-24 truncate text-slate-600 font-medium" title="${escapeHTML(jobName)}">${escapeHTML(jobName)}</span>
+                        <div class="flex-1 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                          <div class="bg-teal-600 h-full rounded-full" style="width: ${wPct}%"></div>
+                        </div>
+                        <span class="font-bold text-slate-800 w-6 text-right">${count}</span>
+                      </div>
+                    `;
+                  }).join('') || `<p class="text-[11px] text-slate-400">Belum ada data pekerjaan.</p>`}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ` : '';
 
       container.innerHTML = `
         ${pendingBannerHtml}
@@ -1578,6 +1794,8 @@
             <p class="text-[11px] text-slate-400 mt-0.5">Kelompok Aktif Dusun</p>
           </div>
         </div>
+
+        ${adminDemographicsHtml}
 
         <div class="ui-card p-4 border border-slate-200/70">
           <div class="flex items-center justify-between mb-3">
@@ -1629,10 +1847,10 @@
     }
 
     function renderStatusBadge(status) {
-      if (status === 'Disetujui') return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Selesai & Siap Diambil</span>`;
-      if (status === 'Perlu Revisi') return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">Perlu Revisi</span>`;
-      if (status === 'Ditolak') return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Ditolak</span>`;
-      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700">Menunggu Verifikasi</span>`;
+      if (status === 'Disetujui') return `<span class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 leading-none">Selesai & Siap Diambil</span>`;
+      if (status === 'Perlu Revisi') return `<span class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 leading-none">Perlu Revisi</span>`;
+      if (status === 'Ditolak') return `<span class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 leading-none">Ditolak</span>`;
+      return `<span class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700 leading-none">Menunggu Verifikasi</span>`;
     }
 
     function checkDuplicateNik(nikVal, excludeId = '') {
@@ -1967,14 +2185,14 @@
               <tbody class="divide-y divide-slate-100">
                 ${list.map(req => `
                   <tr>
-                    <td>${escapeHTML(formatCleanDate(req.tanggal))}</td>
-                    <td>
+                    <td class="whitespace-nowrap">${escapeHTML(formatCleanDate(req.tanggal))}</td>
+                    <td class="whitespace-nowrap">
                       <div class="font-bold text-slate-900">${escapeHTML(req.namaPemohon)}</div>
                       <div class="text-[11px] text-slate-400">RT ${escapeHTML(req.rt)} / RW ${escapeHTML(req.rw)}</div>
                     </td>
-                    <td class="font-medium">${escapeHTML(req.templateNama)}</td>
-                    <td class="text-xs text-slate-600 max-w-xs truncate">${escapeHTML(req.keperluan)}</td>
-                    <td>${renderStatusBadge(req.status)}</td>
+                    <td class="font-medium whitespace-nowrap">${escapeHTML(req.templateNama)}</td>
+                    <td class="text-xs text-slate-600 max-w-[200px] truncate" title="${escapeHTML(req.keperluan)}">${escapeHTML(req.keperluan)}</td>
+                    <td class="whitespace-nowrap">${renderStatusBadge(req.status)}</td>
                     <td class="text-right space-x-1 whitespace-nowrap">
                       <button type="button" onclick="openEditRequestModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold">${currentUser.role === 'warga' ? 'Edit' : 'Proses / Edit'}</button>
                       <button type="button" onclick="openPrintModal('${escapeHTML(req.id)}')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 text-xs font-semibold">Cetak</button>
