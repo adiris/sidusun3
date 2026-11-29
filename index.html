@@ -1687,13 +1687,24 @@
       const malePct = totalJiwa > 0 ? Math.round((maleCount / totalJiwa) * 100) : 0;
       const femalePct = totalJiwa > 0 ? 100 - malePct : 0;
 
-      const wilayahData = getWilayahFromResidents();
-      const rtLabels = wilayahData.rts.length > 0 ? wilayahData.rts : ['01'];
-      const rtCounts = rtLabels.map(rt => ({
+      const rw3Rts = ['01', '02', '03', '04'].map(rt => ({
         rt,
-        count: scopedRes.filter(r => String(r.rt || '').trim().padStart(2, '0') === rt).length
+        rw: '03',
+        count: scopedRes.filter(r =>
+          String(r.rt || '').trim().padStart(2, '0') === rt &&
+          String(r.rw || '').trim().padStart(2, '0') === '03'
+        ).length
       }));
-      const maxRtCount = Math.max(1, ...rtCounts.map(x => x.count));
+      const rw4Rts = ['01', '02', '03', '04', '05', '06', '07'].map(rt => ({
+        rt,
+        rw: '04',
+        count: scopedRes.filter(r =>
+          String(r.rt || '').trim().padStart(2, '0') === rt &&
+          String(r.rw || '').trim().padStart(2, '0') === '04'
+        ).length
+      }));
+      const maxRtCount = Math.max(1, ...rw3Rts.map(x => x.count), ...rw4Rts.map(x => x.count));
+      const activeRtCount = [...rw3Rts, ...rw4Rts].filter(x => x.count > 0).length || 11;
 
       let ageGroups = { anak: 0, remaja: 0, produktif: 0, lansia: 0 };
       const jobMap = {};
@@ -1727,7 +1738,7 @@
               <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></span>
             </div>
             <p class="text-2xl font-extrabold text-slate-900 mt-2">${totalJiwa} <span class="text-xs font-semibold text-slate-400">Jiwa</span></p>
-            <p class="text-[11px] text-slate-500 mt-1">Tersebar di ${rtLabels.length} wilayah RT</p>
+            <p class="text-[11px] text-slate-500 mt-1">Tersebar di ${activeRtCount} wilayah RT (RW 03 & RW 04)</p>
           </div>
 
           <div class="ui-card ui-card-hover p-4 border border-slate-200/70">
@@ -1769,24 +1780,54 @@
 
         <!-- GRAFIK STATISTIK KEPENDUDUKAN -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div class="lg:col-span-5 ui-card p-4 border border-slate-200/70 flex flex-col justify-between">
+          <div class="lg:col-span-5 ui-card p-4 border border-slate-200/70 flex flex-col justify-between gap-2.5">
             <div>
               <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i> Grafik Sebaran Warga per RT
+                <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i> Grafik Sebaran Warga per RT & RW
               </h3>
-              <p class="text-[11px] text-slate-500 mt-0.5">Data otomatis diambil dari database kependudukan</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Rekap jumlah penduduk RW 03 (RT 01–04) & RW 04 (RT 01–07)</p>
             </div>
-            <div class="mt-4 flex items-end justify-around gap-2 h-40 pt-4 px-2 bg-slate-50/80 rounded-xl border border-slate-100">
-              ${rtCounts.map(item => {
-                const heightPct = Math.max(14, Math.round((item.count / maxRtCount) * 100));
-                return `
-                  <div class="flex-1 flex flex-col items-center justify-end h-full">
-                    <span class="text-[11px] font-extrabold text-slate-800 mb-1">${item.count}</span>
-                    <div class="w-full max-w-[38px] rounded-t-lg bg-gradient-to-t from-brand-600 to-indigo-500 transition-all duration-500" style="height: ${heightPct}%"></div>
-                    <span class="text-[10px] font-bold text-slate-600 mt-1.5 pb-1">RT ${escapeHTML(item.rt)}</span>
-                  </div>
-                `;
-              }).join('')}
+
+            <div class="space-y-2">
+              <!-- Grafik Atas: RT 01 - RT 04 RW 03 -->
+              <div class="p-2.5 bg-indigo-50/50 rounded-xl border border-indigo-100">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-800">Wilayah RW 03 (RT 01 – RT 04)</span>
+                  <span class="text-[10px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-full border border-indigo-100">${rw3Rts.reduce((s, x) => s + x.count, 0)} Jiwa</span>
+                </div>
+                <div class="flex items-end justify-around gap-2 h-24 pt-3 px-2 bg-white/80 rounded-lg border border-slate-100">
+                  ${rw3Rts.map(item => {
+                    const heightPct = Math.max(14, Math.round((item.count / maxRtCount) * 100));
+                    return `
+                      <div class="flex-1 flex flex-col items-center justify-end h-full">
+                        <span class="text-[10px] font-extrabold text-slate-800 leading-none mb-1">${item.count}</span>
+                        <div class="w-full max-w-[34px] rounded-t-md bg-gradient-to-t from-brand-600 to-indigo-500 transition-all duration-500" style="height: ${heightPct}%"></div>
+                        <span class="text-[9px] font-bold text-slate-600 mt-1 pb-0.5 whitespace-nowrap">RT ${escapeHTML(item.rt)}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- Grafik Bawah: RT 01 - RT 07 RW 04 -->
+              <div class="p-2.5 bg-emerald-50/50 rounded-xl border border-emerald-100">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Wilayah RW 04 (RT 01 – RT 07)</span>
+                  <span class="text-[10px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-100">${rw4Rts.reduce((s, x) => s + x.count, 0)} Jiwa</span>
+                </div>
+                <div class="flex items-end justify-around gap-1.5 h-24 pt-3 px-1.5 bg-white/80 rounded-lg border border-slate-100">
+                  ${rw4Rts.map(item => {
+                    const heightPct = Math.max(14, Math.round((item.count / maxRtCount) * 100));
+                    return `
+                      <div class="flex-1 flex flex-col items-center justify-end h-full">
+                        <span class="text-[10px] font-extrabold text-slate-800 leading-none mb-1">${item.count}</span>
+                        <div class="w-full max-w-[26px] rounded-t-md bg-gradient-to-t from-emerald-600 to-teal-500 transition-all duration-500" style="height: ${heightPct}%"></div>
+                        <span class="text-[9px] font-bold text-slate-600 mt-1 pb-0.5 whitespace-nowrap">RT ${escapeHTML(item.rt)}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2174,9 +2215,11 @@
             <p class="font-bold text-slate-900 text-xs">${escapeHTML(r.nama)}</p>
             <p class="text-[11px] text-slate-500 truncate max-w-[180px]">${escapeHTML(r.alamat || '-')}</p>
           </td>
-          <td>
-            <p class="font-mono text-xs font-semibold text-slate-800">${escapeHTML(r.nik)}</p>
-            <p class="font-mono text-[11px] text-slate-500">KK: ${escapeHTML(r.kk || '-')}</p>
+          <td class="whitespace-nowrap">
+            <div class="font-mono text-xs leading-snug space-y-0.5">
+              <p class="text-slate-800"><span class="inline-block w-8 font-sans text-[11px] font-bold text-slate-500">NIK</span><span class="font-sans font-bold text-slate-400 mr-1">:</span><span class="font-semibold">${escapeHTML(r.nik)}</span></p>
+              <p class="text-slate-600"><span class="inline-block w-8 font-sans text-[11px] font-bold text-slate-500">KK</span><span class="font-sans font-bold text-slate-400 mr-1">:</span><span>${escapeHTML(r.kk || '-')}</span></p>
+            </div>
           </td>
           <td class="text-xs text-slate-700 whitespace-nowrap">${r.jk === 'Perempuan' ? 'P' : 'L'}</td>
           <td class="text-xs text-slate-600 whitespace-nowrap">${escapeHTML(r.tempatLahir || '-')}, ${escapeHTML(formatCleanDate(r.tglLahir))}</td>
